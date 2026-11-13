@@ -9,7 +9,7 @@ import { getActiveAlerts, addAlert, removeAlert, alertPopupHtml, ALERT_TYPES, ne
 import { getFavorites, addFavorite, removeFavorite, shortLabel } from "./favorites.js";
 import { saveLastDestination, getLastDestination, clearLastDestination, addRecentDestination, getRecentDestinations, clearRecentDestinations } from "./session.js";
 import { exportData, importData, clearAllData, storageUsageBytes, summarizeBackup, describeBackup } from "./data.js";
-import { readText, removeKey, writeText } from "./storage.js";
+import { readJson, readText, removeKey, writeJson } from "./storage.js";
 import { buildShareUrl, buildShareText, parseShareParams } from "./share.js";
 import { getTrips, addTrip, clearTrips } from "./history.js";
 import {
@@ -228,6 +228,15 @@ function normalizeTheme(value) {
   return THEME_PREFS.includes(value) ? value : "dark";
 }
 
+function readTheme() {
+  const legacy = readText(THEME_KEY, "");
+  if (THEME_PREFS.includes(legacy)) {
+    writeJson(THEME_KEY, legacy);
+    return legacy;
+  }
+  return normalizeTheme(readJson(THEME_KEY, "dark"));
+}
+
 function effectiveTheme(pref) {
   if (pref !== "auto") return pref;
   try {
@@ -254,11 +263,11 @@ function applyTheme(theme, { persist = true } = {}) {
     els.btnTheme.setAttribute("aria-label", `Tema atual: ${themeLabel(themePref)}. Alternar tema.`);
     els.btnTheme.setAttribute("aria-pressed", themePref === "light" ? "true" : "false");
   }
-  if (persist) writeText(THEME_KEY, themePref);
+  if (persist) writeJson(THEME_KEY, themePref);
 }
 
 function initTheme() {
-  applyTheme(readText(THEME_KEY, "dark"), { persist: false });
+  applyTheme(readTheme(), { persist: false });
 
   if (els.btnTheme) {
     els.btnTheme.addEventListener("click", () => {
@@ -2118,7 +2127,7 @@ els.importFile.addEventListener("change", async () => {
       return;
     }
 
-    const importedTheme = readText(THEME_KEY, "dark");
+    const importedTheme = readTheme();
     applyTheme(importedTheme);
 
     prefs = getPrefs();
