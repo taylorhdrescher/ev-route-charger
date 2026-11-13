@@ -113,21 +113,24 @@ export function nearestOnRoute(index, lat, lng, hint = null) {
 export function pointAtKm(coords, atKm) {
   const target = Number(atKm);
   if (!Number.isFinite(target)) return null;
+  return pointAtIndex(buildRouteIndex(coords), target);
+}
 
-  const clean = buildRouteIndex(coords).coords;
-  if (!clean.length) return null;
+function pointAtIndex(index, atKm) {
+  const { coords: clean, cumulative } = index || {};
+  if (!Array.isArray(clean) || !clean.length) return null;
   if (clean.length === 1) {
     const only = clean[0];
     return { lat: coordLat(only), lng: coordLng(only) };
   }
 
-  const distance = Math.max(0, target);
+  const distance = Math.max(0, Number(atKm) || 0);
   let acc = 0;
 
   for (let i = 1; i < clean.length; i++) {
     const a = clean[i - 1];
     const b = clean[i];
-    const seg = distanceKm(coordLat(a), coordLng(a), coordLat(b), coordLng(b));
+    const seg = Math.max(0, Number(cumulative[i]) - Number(cumulative[i - 1]));
     if (acc + seg >= distance) {
       const t = seg === 0 ? 0 : (distance - acc) / seg;
       return {
@@ -208,16 +211,17 @@ export function planStops({
   const limit = Math.max(1, Math.min(50, Math.round(Number(maxStops) || 12)));
 
   if (!Array.isArray(coords) || coords.length < 2 || !total || !autonomy) return stops;
-  if (total <= useful) return stops;
+  if (!(useful > 0) || total <= useful) return stops;
 
   const betweenStopsKm = autonomy * ((Number(departPct) - Number(arrivePct)) / 100);
   if (!(betweenStopsKm > 0)) return stops;
 
+  const index = buildRouteIndex(coords);
   let atKm = useful;
   let n = 1;
 
   while (atKm < total - 1 && n <= limit) {
-    const point = pointAtKm(coords, atKm);
+    const point = pointAtIndex(index, atKm);
     if (point) stops.push({ n, atKm, ...point });
     atKm += betweenStopsKm;
     n += 1;

@@ -255,6 +255,16 @@ test("pointAtKm rejeita rotas sem coordenadas válidas", () => {
   assert.deepEqual(pointAtKm([[0, 0], null, [0, 0.01]], 0), { lat: 0, lng: 0 });
 });
 
+test("planStops ignora alcance util invalido ou zero", () => {
+  const coords = [
+    [0, 0],
+    [0, 10],
+  ];
+  const base = { coords, totalKm: 1000, autonomyKm: 300, arrivePct: 10, departPct: 80 };
+  assert.deepEqual(planStops({ ...base, usefulRangeKm: 0 }), []);
+  assert.deepEqual(planStops({ ...base, usefulRangeKm: NaN }), []);
+});
+
 test("viaPointsFromStops ignora postos fora dos limites", () => {
   const results = [
     { station: { lat: 200, lon: 0 } },
