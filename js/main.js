@@ -895,7 +895,7 @@ let tripPauseStartedAt = 0;
 
 function updateRouteSummary() {
   if (!currentRoute) return;
-  const chargeSec = currentRoute.chargeMin * 60;
+  const chargeSec = Math.max(0, Number(currentRoute.chargeMin) || 0) * 60;
   const results = currentRoute.stopsResults || [];
   els.sumDistance.textContent = formatDistance(currentRoute.totalMeters);
   els.sumDuration.textContent = formatDuration(currentRoute.totalTime);
@@ -961,8 +961,12 @@ function renderStopsList(results) {
     const bits = [];
     if (s) {
       if (s.power) bits.push(`${s.power} kW`);
-      if (s.connectors.length) bits.push(s.connectors.join(" · "));
-      bits.push(stop.onRoute ? "na rota" : `desvio ~${stop.detourKm.toFixed(1)} km`);
+      if (Array.isArray(s.connectors) && s.connectors.length) bits.push(s.connectors.join(" · "));
+      bits.push(
+        stop.onRoute
+          ? "na rota"
+          : `desvio ~${Math.max(0, Number(stop.detourKm) || 0).toFixed(1)} km`
+      );
       bits.push(`recarga ~${stop.chargeMin} min`);
       if (stop.energyKwh != null) {
         bits.push(stop.free ? "grátis" : `~${formatBRL(stopCostBRL(stop, prefs.pricePerKwh))}`);
@@ -1114,7 +1118,14 @@ async function buildChargingPlan() {
     return;
   }
 
-  const routeM = await getRouteMod();
+  let routeM;
+  try {
+    routeM = await getRouteMod();
+  } catch (err) {
+    console.warn("Falha ao carregar o módulo de rota:", err);
+    els.stopsStatus.textContent = "Não foi possível carregar o planejador de rota. Tente recarregar o app.";
+    return;
+  }
   const car = getCar(prefs);
   const charge = getChargePrefs(prefs);
   const usefulRange = getUsefulRange(prefs);
@@ -1248,7 +1259,9 @@ function refreshCostUi() {
   if (lastTripProgress && isTripActive()) renderTripProgress(lastTripProgress);
   if (!results.length) return;
   renderStopsList(results);
-  getRouteMod().then((routeM) => renderStops(results, routeM.stopPopupHtml));
+  getRouteMod()
+    .then((routeM) => renderStops(results, routeM.stopPopupHtml))
+    .catch((err) => console.warn("Falha ao carregar mapa da rota:", err));
 }
 
 function resetTripUi(message) {
@@ -1382,7 +1395,7 @@ function logCompletedTrip() {
   addTrip({
     label: currentRoute.destination ? currentRoute.destination.label : "Destino",
     distanceKm: totalKm,
-    durationSec: currentRoute.totalTime + stats.chargeMin * 60,
+    durationSec: (Number(currentRoute.totalTime) || 0) + stats.chargeMin * 60,
     energyKwh: stats.energyKwh,
     costBRL: stats.totalCost,
     lat: currentRoute.destination ? currentRoute.destination.lat : null,
@@ -2233,13 +2246,16 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 
   if (els.btnReloadApp) {
     els.btnReloadApp.addEventListener("click", () => {
-      navigator.serviceWorker.getRegistration().then((registration) => {
-        if (registration && registration.waiting) {
-          registration.waiting.postMessage("SKIP_WAITING");
-        } else {
-          window.location.reload();
-        }
-      });
+      navigator.serviceWorker
+        .getRegistration()
+        .then((registration) => {
+          if (registration && registration.waiting) {
+            registration.waiting.postMessage("SKIP_WAITING");
+          } else {
+            window.location.reload();
+          }
+        })
+        .catch(() => window.location.reload());
     });
   }
 }

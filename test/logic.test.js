@@ -210,7 +210,13 @@ test("importData rejeita arquivo inválido", () => {
 });
 
 test("exportData usa versão atual e summarizeBackup conta os blocos", () => {
-  localStorage.setItem("evrc.favorites", JSON.stringify([{ id: "1" }, { id: "2" }]));
+  localStorage.setItem(
+    "evrc.favorites",
+    JSON.stringify([
+      { id: "1", lat: 0, lng: 0 },
+      { id: "2", lat: 1, lng: 1 },
+    ])
+  );
   localStorage.setItem("evrc.prefs", JSON.stringify({ carId: "model-3" }));
 
   const payload = exportData();

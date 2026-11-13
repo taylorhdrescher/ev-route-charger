@@ -138,6 +138,19 @@ test("exportData inclui tema e describeBackup mostra o rótulo", () => {
   assert.ok(describeBackup(summary).includes(`versão ${DATA_VERSION}`));
 });
 
+test("exportData descarta valores validos em JSON mas invalidos no schema", () => {
+  localStorage.setItem("evrc.theme", JSON.stringify("neon"));
+  localStorage.setItem("evrc.mapView", JSON.stringify({ lat: 0, lng: 0, zoom: 99 }));
+  localStorage.setItem("evrc.favorites", JSON.stringify([{ id: "x" }]));
+  localStorage.setItem("evrc.prefs", JSON.stringify({ carId: "model-3" }));
+
+  const payload = exportData();
+  assert.equal("evrc.theme" in payload.data, false);
+  assert.equal(payload.data["evrc.mapView"].zoom, 19);
+  assert.equal("evrc.favorites" in payload.data, false);
+  assert.deepEqual(payload.data["evrc.prefs"], { carId: "model-3" });
+});
+
 test("clearAllData e storageUsageBytes consideram o tema", () => {
   localStorage.setItem("evrc.theme", JSON.stringify("light"));
   localStorage.setItem(

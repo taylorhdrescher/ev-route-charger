@@ -107,13 +107,15 @@ export function sanitizeBackupData(data) {
 }
 
 export function exportData() {
-  const data = {};
+  const raw = {};
 
   for (const key of DATA_KEYS) {
     const value = readJson(key, null);
     if (value == null) continue;
-    data[key] = value;
+    raw[key] = value;
   }
+
+  const { data } = sanitizeBackupData(raw);
 
   return {
     app: APP_NAME,

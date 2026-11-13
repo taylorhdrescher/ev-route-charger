@@ -95,7 +95,19 @@ export function traceRoute(origin, destination, { onFound, onError, via = [] } =
 
   control.on("routesfound", (e) => {
     const route = e && Array.isArray(e.routes) ? e.routes[0] : null;
-    if (route && typeof onFound === "function") onFound(route);
+    const summary = route && route.summary;
+    if (
+      !route ||
+      !Array.isArray(route.coordinates) ||
+      route.coordinates.length < 2 ||
+      !summary ||
+      !Number.isFinite(Number(summary.totalDistance)) ||
+      !Number.isFinite(Number(summary.totalTime))
+    ) {
+      if (fail) fail(new Error("Rota recebida em formato inválido."));
+      return;
+    }
+    if (typeof onFound === "function") onFound(route);
   });
 
   control.on("routingerror", (e) => {
