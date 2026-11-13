@@ -39,8 +39,12 @@ export function parseShareParams(search) {
   const params = new URLSearchParams(search);
   if (!params.has("lat") || !params.has("lng")) return null;
 
-  const lat = Number(params.get("lat"));
-  const lng = Number(params.get("lng"));
+  const latRaw = String(params.get("lat") || "").trim();
+  const lngRaw = String(params.get("lng") || "").trim();
+  if (!latRaw || !lngRaw) return null;
+
+  const lat = Number(latRaw);
+  const lng = Number(lngRaw);
   const label = cleanLabel(params.get("label"));
 
   if (!isValidLatLng(lat, lng) || !label) return null;

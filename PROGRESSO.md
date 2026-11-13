@@ -895,6 +895,11 @@ prontas. Suíte com 79 testes.
   mesmos após carregar o módulo de rota.
 - Limpar rota não apaga mais uma rota nova traçada durante o carregamento.
 
+### Fase 55 - links compartilhados
+- `parseShareParams` rejeita coordenadas vazias ou só com espaços em vez de
+  interpretá-las como `0,0`.
+- Testes cobrem `lat`/`lng` vazios e com espaços.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-54) concluídas. Suíte com 206 testes.
+(Fases 43-55) concluídas. Suíte com 206 testes.

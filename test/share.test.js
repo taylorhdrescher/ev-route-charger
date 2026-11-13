@@ -40,6 +40,8 @@ test("buildShareText usa fallback e limita partes", () => {
 test("parseShareParams rejeita links inválidos e normaliza rótulo", () => {
   assert.equal(parseShareParams(""), null);
   assert.equal(parseShareParams("?lat=1"), null);
+  assert.equal(parseShareParams("?lat=&lng=&label=X"), null);
+  assert.equal(parseShareParams("?lat=%20&lng=2&label=X"), null);
   assert.equal(parseShareParams("?lat=abc&lng=2&label=X"), null);
   assert.equal(parseShareParams("?lat=200&lng=2&label=X"), null);
   assert.equal(parseShareParams("?lat=1&lng=2&label=%20%20"), null);
