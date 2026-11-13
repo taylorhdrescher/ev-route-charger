@@ -1,0 +1,52 @@
+{
+  "name": "EV Route Charger",
+  "short_name": "EV Route",
+  "description": "App estilo Waze para carros elétricos: rota, paradas por autonomia, recarga, alertas e acompanhamento em tempo real.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "launch_handler": { "client_mode": "navigate-existing" },
+  "categories": ["navigation", "travel", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Traçar rota",
+      "short_name": "Rota",
+      "url": "/?action=route",
+      "description": "Ir direto ao campo de destino"
+    },
+    {
+      "name": "Favoritos",
+      "short_name": "Favoritos",
+      "url": "/?action=favorites",
+      "description": "Abrir destinos favoritos"
+    },
+    {
+      "name": "Alertas",
+      "short_name": "Alertas",
+      "url": "/?action=alerts",
+      "description": "Ver e reportar alertas na estrada"
+    },
+    {
+      "name": "Viagens concluídas",
+      "short_name": "Histórico",
+      "url": "/?action=history",
+      "description": "Abrir o histórico de viagens"
+    }
+  ],
+  "background_color": "#0f1026",
+  "theme_color": "#0f1026",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

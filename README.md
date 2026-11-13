@@ -1,0 +1,151 @@
+# EV Route Charger
+
+App/site estilo Waze para carros elétricos: mapa, rota, cálculo de paradas por
+autonomia, ETA, tempo de viagem + recarga e alertas (pardal, polícia, etc).
+
+Projeto desenvolvido didaticamente, uma microetapa por vez.
+
+## Recursos
+
+- Mapa Leaflet + OpenStreetMap, localização do usuário e postos de recarga
+  (Overpass API) com filtros por potência/conector/gratuidade/24h, busca por
+  nome/tarifa/horário/conectores (aceita vários termos), ordenação
+  (distância/potência/nome/grátis/rota), deduplicação de postos e cache LRU de
+  até 24 áreas por 5 min. Clicar no mapa permite definir o ponto como destino;
+  origem e destino ficam marcados. O popup do posto tem "Traçar até aqui",
+  links para OpenStreetMap e Google Maps e cópia das coordenadas.
+- Rota com Leaflet Routing Machine/OSRM, instruções em pt-BR, resumo com
+  distância, tempo de rota/total, ETA, maior trecho, consumo estimado, energia
+  total, recarga total, desvio dos postos, bateria prevista na chegada e custo
+  de recarga/total. A potência máxima de recarga limita o plano, o resumo pode
+  ser copiado e avisos destacam trechos acima do alcance, bateria baixa,
+  paradas sem posto e desvio total acima do limite.
+- Planejamento de paradas de recarga pela autonomia e pelos percentuais de
+  chegada/saída (até 12 paradas, limitado a 50); a rota é refeita passando pelos
+  postos (desvio real). A lista mostra o km na rota e o desvio de cada posto, e
+  o status resume filtros, postos rápidos/grátis/24h e avisos do plano.
+- Acompanhamento de viagem por GPS ou simulação (1x/2x/4x, com pausa/retomada),
+  com progresso, próxima parada, ETA até ela, velocidade média, tempo decorrido,
+  recarga restante, bateria estimada (percentual + kWh restantes) e aviso
+  (texto + voz opcional) de bateria abaixo do mínimo. Avisa se o GPS ficar sem
+  atualizações por mais de 20 s e permite seguir a posição no mapa.
+- Histórico das últimas 10 viagens concluídas (data/hora, distância, tempo,
+  energia e custo), com totais agregados; tocar em uma viagem retraça a rota até
+  o destino. Favoritos e histórico são saneados ao carregar, com deduplicação,
+  limites e tratamento de `localStorage` indisponível.
+- Alertas comunitários (pardal, polícia, acidente, radar, fiscalização,
+  alagamento, obras e buraco) com expiração automática, prioridade, lista
+  filtrável por tipo e ordenável por prioridade, recência ou distância, tempo
+  restante, deduplicação de reportes próximos, estatísticas de expiração, raio
+  de aviso ajustável, aviso por voz e bipe opcional. Sem GPS, o reporte usa o
+  centro do mapa.
+- Favoritos (mais recentes primeiro), rotas recentes e compartilhamento de rota
+  por link com resumo — Web Share no celular, com cópia como alternativa.
+- Filtros de postos persistentes (potência/conector/gratuidade/24h/ordenação),
+  busca por nome, atualização forçada e limpeza do cache, e filtro "somente
+  perto da rota".
+- Backup/restauração (schema v2) de preferências, favoritos, alertas, rotas
+  recentes, histórico, estado do mapa e tema em JSON, com nome datado, limite de
+  2 MB, resumo do conteúdo, confirmação, importação por substituição e validação
+  de versão; backups inválidos não apagam dados existentes. Inclui uso de
+  armazenamento exibido na tela e botão para apagar todos os dados salvos.
+- Mapa lembra o último centro/zoom; botão para centralizar na rota, escala,
+  círculo de alcance útil opcional e indicador online/offline. Enter no campo
+  de destino traça a rota; atalhos `/` (busca), `D` (destino), `?` (ajuda) e
+  `Esc` (limpar rota); atalhos do PWA abrem rota/favoritos/alertas/histórico.
+- Interface com tema claro/escuro persistido, toasts de feedback, estados de
+  carregamento, ajuda de atalhos e foco visível.
+- Acessibilidade e responsividade: link "Pular para o conteúdo", `<main>`
+  focável, status de rota anunciado e focado após traçar, toast com
+  `aria-atomic`, foco visível, respeito a `prefers-reduced-motion`, ajustes para
+  telas pequenas e aviso `<noscript>`.
+- PWA: app shell offline (mapa, postos, rotas e geocoding dependem de rede),
+  service worker v5 com stale-while-revalidate para assets, página
+  `/offline.html` como fallback, aviso de nova versão com botão "Atualizar
+  agora" e botão "Instalar app" quando o navegador oferece a instalação.
+
+## Stack
+
+HTML, CSS e JavaScript (ES modules) + [Vite](https://vitejs.dev/). Sem
+framework de UI. Testes com `node --test` (184 testes de lógica, dados e
+markup).
+
+## Como rodar
+
+No Windows/PowerShell use `npm.cmd` (o `npm.ps1` pode ser bloqueado pela
+execution policy):
+
+```
+npm.cmd install
+npm.cmd run dev
+```
+
+Abra o endereço mostrado no terminal (por padrão http://localhost:5173).
+
+## Scripts
+
+```
+npm.cmd test        # testes de lógica (node --test)
+npm.cmd run build   # build de produção em dist/
+npm.cmd run preview # serve o build
+```
+
+## Estrutura
+
+```
+index.html            # painel lateral + contêiner do mapa
+css/style.css         # tema escuro e componentes
+js/main.js            # orquestração da UI, rota, viagem e persistência
+js/map.js             # inicialização do Leaflet e camadas
+js/stations.js        # Overpass, filtros, busca e cache de postos
+js/route.js           # geocoding + rota (LRM/OSRM), carregado sob demanda
+js/routeInfo.js       # popup seguro de paradas da rota
+js/geo.js             # índice da rota, projeção, plano de paradas, trechos
+js/plan.js            # próximas paradas, ETA, estatísticas e avisos do plano
+js/trip.js            # GPS, progresso/desvio e simulação de viagem
+js/tripMath.js        # matemática de simulação, velocidade e GPS parado
+js/car.js             # carros, preferências, validação e alcance útil
+js/storage.js         # leitura/escrita segura no localStorage
+js/alerts.js          # alertas comunitários, prioridade, voz e expiração
+js/favorites.js       # destinos favoritos
+js/session.js         # última rota e rotas recentes
+js/share.js           # link compartilhável da rota
+js/coords.js          # reconhecimento de coordenadas digitadas
+js/history.js         # histórico de viagens concluídas
+js/data.js            # exportar/importar dados e resumo do backup
+js/utils.js           # distância, formatos, energia/tempo/custo
+test/                 # testes (lógica, geo, postos, carro, plano, viagem,
+                      # alertas, storage, dados, share, utils, rota e markup)
+public/               # manifest, service worker, offline.html e ícone
+```
+
+## Dados e privacidade
+
+Tudo fica no `localStorage` do navegador, sem backend próprio:
+
+- `evrc.prefs`: carro, bateria, percentuais de carga, preço do kWh, potência
+  máxima de recarga, avisos (voz/bipe), velocidade da simulação e filtros.
+- `evrc.favorites`: destinos favoritos.
+- `evrc.alerts`: alertas ativos (expiram automaticamente).
+- `evrc.alertMute`: horário até o qual os alertas ficam silenciados.
+- `evrc.lastRoute`: última rota (para retomar).
+- `evrc.recent`: até 5 rotas recentes.
+- `evrc.trips`: até 10 viagens concluídas.
+- `evrc.mapView`: último centro/zoom do mapa (também entra no backup).
+- `evrc.theme`: preferência de tema claro/escuro/automático.
+
+Use **Exportar/Importar** na seção Dados para backup e **Apagar todos os
+dados** para limpar tudo. A localização só é usada no cliente para centralizar
+o mapa, calcular distâncias e acompanhar a viagem.
+
+## Limitações
+
+- Geolocalização exige contexto seguro (localhost ou HTTPS).
+- Overpass/OSRM/Nominatim são serviços públicos e podem falhar ou demorar;
+  há fallback de endpoints e cache LRU de postos por 5 min (24 áreas).
+- O plano de paradas é calculado sobre a rota base (origem → destino) e o
+  desvio real é aplicado depois; em desvios grandes pode ficar otimista.
+- Consumo e bateria usam eficiência média (kWh ÷ autonomia), não telemetria.
+- A voz depende do SpeechSynthesis do navegador (qualidade varia).
+- O chunk da rota (Leaflet Routing Machine) tem ~551 kB e é carregado só ao
+  traçar rota.
