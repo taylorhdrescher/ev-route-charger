@@ -863,6 +863,13 @@ prontas. Suíte com 79 testes.
   texto puro são migrados automaticamente.
 - Testes cobrem padrão, JSON válido, migração legada e storage bloqueado.
 
+### Fase 49 - corridas de rota
+- Token de requisição invalida callbacks antigos ao limpar ou traçar outra rota.
+- Planejador revalida o token após carregar o módulo; `rebuildPlan` invalida
+  planos em voo imediatamente.
+- Botão de rota só é reativado pela requisição ainda atual, sem sobrescrever
+  uma busca mais nova.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-48) concluídas. Suíte com 205 testes.
+(Fases 43-49) concluídas. Suíte com 205 testes.

@@ -882,6 +882,7 @@ function startAlertWatcher() {
 let currentRoute = null;
 let planTimer = null;
 let planToken = 0;
+let routeToken = 0;
 let lastTripProgress = null;
 let lowBatteryWarned = false;
 let tripLogged = false;
@@ -1047,6 +1048,7 @@ async function applyViaRoute(results, token) {
   }
 
   const routeM = await getRouteMod();
+  if (token !== planToken) return;
   els.stopsStatus.textContent = "Ajustando a rota para passar pelos postos...";
 
   await new Promise((resolve) => {
@@ -1122,6 +1124,7 @@ async function buildChargingPlan() {
     els.stopsStatus.textContent = "Não foi possível carregar o planejador de rota. Tente recarregar o app.";
     return;
   }
+  if (token !== planToken) return;
   const car = getCar(prefs);
   const charge = getChargePrefs(prefs);
   const usefulRange = getUsefulRange(prefs);
@@ -1243,6 +1246,7 @@ async function buildChargingPlan() {
 
 function rebuildPlan() {
   if (!currentRoute) return;
+  planToken += 1;
   clearTimeout(planTimer);
   planTimer = setTimeout(buildChargingPlan, 250);
 }
@@ -1547,6 +1551,9 @@ els.btnPauseSim.addEventListener("click", () => {
 });
 
 async function traceToDestination(destination) {
+  const token = ++routeToken;
+  planToken += 1;
+  clearTimeout(planTimer);
   setBusy(els.btnRoute, true);
 
   try {
@@ -1562,8 +1569,10 @@ async function traceToDestination(destination) {
       : `Usando o centro do mapa como origem. Rota até ${destination.label}...`;
 
     const routeM = await getRouteMod();
+    if (token !== routeToken) return;
     routeM.traceRoute(origin, destination, {
       onFound: async (route) => {
+        if (token !== routeToken) return;
         currentRoute = {
           coords: route.coordinates,
           baseCoords: route.coordinates,
@@ -1603,6 +1612,7 @@ async function traceToDestination(destination) {
         if (stations.length) renderFilteredStations();
       },
       onError: (err) => {
+        if (token !== routeToken) return;
         currentRoute = null;
         resetStopsPanel("Aparece depois que você traçar uma rota.");
         els.routeStatus.textContent = "Não foi possível traçar a rota. Verifique o destino e tente novamente.";
@@ -1618,22 +1628,26 @@ async function traceToDestination(destination) {
       },
     });
   } catch (err) {
+    if (token !== routeToken) return;
     els.routeStatus.textContent = "Não foi possível traçar a rota.";
     focusStatus(els.routeStatus);
     showToast("Não foi possível traçar a rota.", "error");
     console.error(err);
   } finally {
-    setBusy(els.btnRoute, false);
+    if (token === routeToken) setBusy(els.btnRoute, false);
   }
 }
 
 async function traceTo(query) {
+  const token = ++routeToken;
   setBusy(els.btnRoute, true);
   els.routeStatus.textContent = "Localizando destino...";
 
   try {
     const routeM = await getRouteMod();
+    if (token !== routeToken) return;
     const destination = await routeM.geocode(query);
+    if (token !== routeToken) return;
     if (!destination) {
       els.routeStatus.textContent = "Destino não encontrado. Tente outro termo.";
       focusStatus(els.routeStatus);
@@ -1641,11 +1655,12 @@ async function traceTo(query) {
     }
     await traceToDestination(destination);
   } catch (err) {
+    if (token !== routeToken) return;
     els.routeStatus.textContent = "Falha ao localizar o destino (rede).";
     focusStatus(els.routeStatus);
     console.error(err);
   } finally {
-    setBusy(els.btnRoute, false);
+    if (token === routeToken) setBusy(els.btnRoute, false);
   }
 }
 
@@ -1860,6 +1875,8 @@ els.btnClearRoute.addEventListener("click", async () => {
   currentRoute = null;
   clearTimeout(planTimer);
   planToken += 1;
+  routeToken += 1;
+  setBusy(els.btnRoute, false);
   try {
     const routeM = await getRouteMod();
     routeM.clearRoute();
