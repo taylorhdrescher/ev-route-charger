@@ -42,7 +42,7 @@ ev-route-charger/
 - README.md             -> resumo
 
 ## Fase atual
-Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–58).
+Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–59).
 Suíte com 206 testes e build de produção validado.
 
 ## Microetapas concluídas
@@ -912,6 +912,10 @@ prontas. Suíte com 79 testes.
 - O aviso de bateria baixa é rearmado quando a bateria estimada volta a ficar
   acima do mínimo de chegada, permitindo avisar em trechos posteriores.
 
+### Fase 59 - estado de carregamento da rota
+- O botão de rota permanece ocupado até a rota ser encontrada ou falhar, em vez
+  de ser liberado assim que o cálculo começa.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-58) concluídas. Suíte com 206 testes.
+(Fases 43-59) concluídas. Suíte com 206 testes.

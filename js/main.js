@@ -1585,6 +1585,7 @@ async function traceToDestination(destination) {
     routeM.traceRoute(origin, destination, {
       onFound: async (route) => {
         if (token !== routeToken) return;
+        setBusy(els.btnRoute, false);
         currentRoute = {
           coords: route.coordinates,
           baseCoords: route.coordinates,
@@ -1625,6 +1626,7 @@ async function traceToDestination(destination) {
       },
       onError: (err) => {
         if (token !== routeToken) return;
+        setBusy(els.btnRoute, false);
         currentRoute = null;
         resetStopsPanel("Aparece depois que você traçar uma rota.");
         els.routeStatus.textContent = "Não foi possível traçar a rota. Verifique o destino e tente novamente.";
@@ -1641,12 +1643,11 @@ async function traceToDestination(destination) {
     });
   } catch (err) {
     if (token !== routeToken) return;
+    setBusy(els.btnRoute, false);
     els.routeStatus.textContent = "Não foi possível traçar a rota.";
     focusStatus(els.routeStatus);
     showToast("Não foi possível traçar a rota.", "error");
     console.error(err);
-  } finally {
-    if (token === routeToken) setBusy(els.btnRoute, false);
   }
 }
 
