@@ -43,6 +43,15 @@ export function isValidLatLng(lat, lng) {
   return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180;
 }
 
+export function sanitizeMapView(view) {
+  if (!view || typeof view !== "object") return null;
+  const lat = Number(view.lat);
+  const lng = Number(view.lng);
+  const zoom = Number(view.zoom);
+  if (!isValidLatLng(lat, lng) || !Number.isFinite(zoom) || zoom < 1 || zoom > 19) return null;
+  return { lat, lng, zoom };
+}
+
 export function debounce(fn, wait = 150) {
   let timer = null;
   let lastArgs = [];

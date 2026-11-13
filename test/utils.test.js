@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { debounce, distanceKm, formatDuration, chargingEnergyKwh, escapeHtml } from "../js/utils.js";
+import { debounce, distanceKm, formatDuration, chargingEnergyKwh, escapeHtml, sanitizeMapView } from "../js/utils.js";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -64,4 +64,17 @@ test("escapeHtml trata nulos e escapa caracteres perigosos", () => {
   assert.equal(escapeHtml(null), "");
   assert.equal(escapeHtml(undefined), "");
   assert.equal(escapeHtml(`<a href="x">'&'</a>`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
+});
+
+test("sanitizeMapView valida centro e zoom salvos", () => {
+  assert.deepEqual(sanitizeMapView({ lat: "-23.5", lng: "-46.6", zoom: "12" }), {
+    lat: -23.5,
+    lng: -46.6,
+    zoom: 12,
+  });
+  assert.equal(sanitizeMapView(null), null);
+  assert.equal(sanitizeMapView({ lat: 0, lng: 0, zoom: 0 }), null);
+  assert.equal(sanitizeMapView({ lat: 0, lng: 0, zoom: 20 }), null);
+  assert.equal(sanitizeMapView({ lat: 91, lng: 0, zoom: 12 }), null);
+  assert.equal(sanitizeMapView({ lat: 0, lng: 0, zoom: "x" }), null);
 });

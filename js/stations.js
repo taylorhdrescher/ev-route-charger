@@ -346,12 +346,16 @@ export function sortStations(
         Number(b.fee === "Grátis") - Number(a.fee === "Grátis") || byDistance(a, b)
     );
   } else if (routeIndex && routeMode) {
-    sorted.sort(
+    const ranked = sorted.map((station) => ({
+      station,
+      traveledKm: nearestOnRoute(routeIndex, station.lat, station.lon).traveledKm,
+    }));
+    ranked.sort(
       (a, b) =>
-        nearestOnRoute(routeIndex, a.lat, a.lon).traveledKm -
-          nearestOnRoute(routeIndex, b.lat, b.lon).traveledKm ||
-        (Number(b.power) || 0) - (Number(a.power) || 0)
+        a.traveledKm - b.traveledKm ||
+        (Number(b.station.power) || 0) - (Number(a.station.power) || 0)
     );
+    return ranked.map((item) => item.station);
   } else {
     sorted.sort(byDistance);
   }

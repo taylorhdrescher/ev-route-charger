@@ -1201,15 +1201,27 @@ async function buildChargingPlan() {
   renderStopsList(finalResults);
   updateRouteSummary();
 
+  const totalKm = currentRoute.totalMeters / 1000;
   const stats = planStats(finalResults, {
-    totalKm: currentRoute.totalMeters / 1000,
+    totalKm,
     kwh: car.kwh,
     autonomy: car.autonomy,
     pricePerKwh: prefs.pricePerKwh,
   });
+  const arrivalPct = estimateBatteryPct({
+    traveledKm: totalKm,
+    totalKm,
+    stopsKm: finalResults.filter((stop) => stop.station).map((stop) => stop.atKm),
+    startPct: prefs.battery,
+    departPct: charge.departPct,
+    kwh: car.kwh,
+    autonomy: car.autonomy,
+  });
   const warnings = planWarnings({
     maxLegKm: stats.maxLegKm,
     usefulRangeKm: usefulRange,
+    arrivalPct,
+    arrivePct: charge.arrivePct,
     missing: stats.missing,
     stops: stats.total,
   });

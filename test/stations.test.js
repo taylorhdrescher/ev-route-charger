@@ -18,6 +18,8 @@ import {
   stationsCacheSize,
 } from "../js/stations.js";
 
+import { buildRouteIndex } from "../js/geo.js";
+
 const realFetch = globalThis.fetch;
 let calls = 0;
 
@@ -241,4 +243,31 @@ test("stationPopupHtml escapa conteúdo e trata posto inválido", () => {
   assert.ok(html.includes("&lt;b&gt;Rede&lt;/b&gt;"));
   assert.ok(!html.includes("<script>"));
   assert.ok(html.includes("150 kW"));
+});
+
+test("sortStations ordena por posicao na rota e potencia no empate", () => {
+  const index = buildRouteIndex([
+    [0, 0],
+    [0, 0.03],
+  ]);
+  const list = [
+    { name: "Longe", lat: 0, lon: 0.025, power: 22 },
+    { name: "Perto lento", lat: 0, lon: 0.005, power: 50 },
+    { name: "Perto rapido", lat: 0, lon: 0.005, power: 150 },
+    { name: "Invalido", lat: 999, lon: 0, power: 300 },
+  ];
+
+  assert.deepEqual(
+    sortStations(list, "distance", { routeIndex: index, routeMode: true }).map((s) => s.name),
+    ["Perto rapido", "Perto lento", "Longe"]
+  );
+});
+
+test("sortStations ordena por nome e tarifa", () => {
+  const list = [
+    { name: "Zulu", lat: 0, lon: 0.02, power: 22, fee: "Cobranca" },
+    { name: "alfa", lat: 0, lon: 0.01, power: 150, fee: "Gr\u00e1tis" },
+  ];
+  assert.deepEqual(sortStations(list, "name").map((s) => s.name), ["alfa", "Zulu"]);
+  assert.deepEqual(sortStations(list, "free").map((s) => s.name), ["alfa", "Zulu"]);
 });

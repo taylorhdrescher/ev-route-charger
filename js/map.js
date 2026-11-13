@@ -1,7 +1,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { ALERT_COLORS } from "./alerts.js";
-import { escapeHtml, isValidLatLng } from "./utils.js";
+import { escapeHtml, isValidLatLng, sanitizeMapView } from "./utils.js";
 import { readJson, writeJson } from "./storage.js";
 
 let map = null;
@@ -9,17 +9,7 @@ let map = null;
 const VIEW_KEY = "evrc.mapView";
 
 function loadSavedView() {
-  const view = readJson(VIEW_KEY, null);
-  if (
-    view &&
-    Number.isFinite(view.lat) &&
-    Number.isFinite(view.lng) &&
-    Number.isFinite(view.zoom) &&
-    isValidLatLng(view.lat, view.lng)
-  ) {
-    return view;
-  }
-  return null;
+  return sanitizeMapView(readJson(VIEW_KEY, null));
 }
 
 function saveView() {
