@@ -147,3 +147,19 @@ test("getCar e getUsefulRange limitam valores personalizados", () => {
   assert.equal(getUsefulRange({ carId: "model-3", battery: 500 }), getCar({ carId: "model-3" }).autonomy);
   assert.equal(getUsefulRange({ carId: "model-3" }), Math.round(getCar({ carId: "model-3" }).autonomy * 0.8));
 });
+
+test("sanitizePrefs descarta chaves desconhecidas e nao vaza o objeto interno", () => {
+  const prefs = sanitizePrefs({ battery: 50, extra: "x", __proto__: { polluted: true } });
+  assert.equal(prefs.battery, 50);
+  assert.equal("extra" in prefs, false);
+  assert.equal("polluted" in prefs, false);
+
+  const cars = getCars();
+  cars[0].autonomy = 1;
+  assert.notEqual(getCars()[0].autonomy, 1);
+});
+
+test("getCar e getUsefulRange usam padroes sem prefs", () => {
+  assert.equal(getCar().id, DEFAULT_PREFS.carId);
+  assert.equal(getUsefulRange(), Math.round(getCar().autonomy * (DEFAULT_PREFS.battery / 100)));
+});

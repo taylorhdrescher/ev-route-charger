@@ -39,7 +39,9 @@ export function writeJson(key, value, storage) {
   if (!target) return false;
 
   try {
-    target.setItem(key, JSON.stringify(value));
+    const raw = JSON.stringify(value);
+    if (raw === undefined) return false;
+    target.setItem(key, raw);
     return true;
   } catch (err) {
     return false;

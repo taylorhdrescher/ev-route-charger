@@ -5,39 +5,13 @@ import "leaflet-routing-machine/dist/leaflet-routing-machine.css";
 import { getMap } from "./map.js";
 import { escapeHtml, isValidLatLng } from "./utils.js";
 
+export { geocode } from "./geocode.js";
 export { pointAtKm, planStops, viaPointsFromStops, reprojectStops, legDistances } from "./geo.js";
 export { stopPopupHtml } from "./routeInfo.js";
 
 let control = null;
 let destMarker = null;
 let originMarker = null;
-
-import { parseCoords } from "./coords.js";
-
-export async function geocode(query) {
-  const text = String(query == null ? "" : query).trim();
-  if (!text) return null;
-
-  const coords = parseCoords(text);
-  if (coords) return { ...coords, label: text };
-
-  const url =
-    "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" +
-    encodeURIComponent(text);
-
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!res.ok) throw new Error(`Geocoding HTTP ${res.status}`);
-
-  const data = await res.json().catch(() => null);
-  if (!Array.isArray(data) || !data.length) return null;
-
-  const item = data[0] || {};
-  const lat = parseFloat(item.lat);
-  const lng = parseFloat(item.lon);
-  if (!isValidLatLng(lat, lng)) return null;
-
-  return { lat, lng, label: String(item.display_name || text) };
-}
 
 export function clearRoute() {
   const map = getMap();

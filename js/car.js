@@ -45,14 +45,16 @@ export function sanitizePrefs(raw) {
   const departPct = clamp(input.departPct ?? DEFAULT_PREFS.departPct, arrivePct + 5, 100);
 
   return {
-    ...DEFAULT_PREFS,
-    ...input,
     carId,
     battery: clamp(input.battery ?? DEFAULT_PREFS.battery, 5, 100),
     customAutonomy: clamp(input.customAutonomy ?? DEFAULT_PREFS.customAutonomy, 50, 1200),
     customKwh: clamp(input.customKwh ?? DEFAULT_PREFS.customKwh, 10, 200),
     pricePerKwh: clamp(input.pricePerKwh ?? DEFAULT_PREFS.pricePerKwh, 0, 10),
     maxChargeKw: clamp(input.maxChargeKw ?? DEFAULT_PREFS.maxChargeKw, 0, 350),
+    voiceAlerts: Boolean(input.voiceAlerts),
+    beepAlerts: Boolean(input.beepAlerts),
+    simSpeed: clamp(input.simSpeed ?? DEFAULT_PREFS.simSpeed, 1, 4),
+    followTrip: Boolean(input.followTrip),
     arrivePct,
     departPct,
     stationMinPower: clamp(input.stationMinPower ?? DEFAULT_PREFS.stationMinPower, 0, 350),
@@ -60,20 +62,16 @@ export function sanitizePrefs(raw) {
       ? input.stationConnector
       : DEFAULT_PREFS.stationConnector,
     stationSort: VALID_SORTS.has(input.stationSort) ? input.stationSort : DEFAULT_PREFS.stationSort,
-    alertRadiusKm: clamp(input.alertRadiusKm ?? DEFAULT_PREFS.alertRadiusKm, 1, 10),
-    simSpeed: clamp(input.simSpeed ?? DEFAULT_PREFS.simSpeed, 1, 4),
-    voiceAlerts: Boolean(input.voiceAlerts),
-    beepAlerts: Boolean(input.beepAlerts),
-    followTrip: Boolean(input.followTrip),
     stationOnRoute: Boolean(input.stationOnRoute),
     stationFreeOnly: Boolean(input.stationFreeOnly),
     station24h: Boolean(input.station24h),
+    alertRadiusKm: clamp(input.alertRadiusKm ?? DEFAULT_PREFS.alertRadiusKm, 1, 10),
     showRange: Boolean(input.showRange),
   };
 }
 
 export function getCars() {
-  return CARS;
+  return CARS.map((car) => ({ ...car }));
 }
 
 export function getPrefs() {
@@ -93,19 +91,21 @@ export function getChargePrefs(prefs) {
 }
 
 export function getCar(prefs) {
-  const car = CARS.find((c) => c.id === prefs.carId) || CARS[0];
+  const input = prefs && typeof prefs === "object" ? prefs : DEFAULT_PREFS;
+  const car = CARS.find((c) => c.id === input.carId) || CARS[0];
   if (car.id === "custom") {
     return {
       ...car,
-      autonomy: clamp(prefs.customAutonomy ?? car.autonomy, 50, 1200),
-      kwh: clamp(prefs.customKwh ?? car.kwh, 10, 200),
+      autonomy: clamp(input.customAutonomy ?? car.autonomy, 50, 1200),
+      kwh: clamp(input.customKwh ?? car.kwh, 10, 200),
     };
   }
-  return car;
+  return { ...car };
 }
 
 export function getUsefulRange(prefs) {
-  const car = getCar(prefs);
-  const battery = clamp(prefs.battery ?? car.battery, 0, 100);
+  const input = prefs && typeof prefs === "object" ? prefs : DEFAULT_PREFS;
+  const car = getCar(input);
+  const battery = clamp(input.battery ?? car.battery, 0, 100);
   return Math.round((car.autonomy * battery) / 100);
 }

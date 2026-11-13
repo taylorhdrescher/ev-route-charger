@@ -56,6 +56,17 @@ test("writeJson/removeKey não lançam com armazenamento quebrado", () => {
   assert.equal(readJson("k", null, storage), null);
 });
 
+test("writeJson rejeita valores nao serializaveis sem gravar lixo", () => {
+  const storage = memoryStorage();
+  assert.equal(writeJson("u", undefined, storage), false);
+  assert.equal(readJson("u", "vazio", storage), "vazio");
+
+  const circular = {};
+  circular.self = circular;
+  assert.equal(writeJson("c", circular, storage), false);
+  assert.equal(readJson("c", "vazio", storage), "vazio");
+});
+
 test("readText/writeText tratam texto puro e falhas", () => {
   const storage = memoryStorage();
   assert.equal(readText("t", "vazio", storage), "vazio");
