@@ -1259,8 +1259,12 @@ function refreshCostUi() {
   if (lastTripProgress && isTripActive()) renderTripProgress(lastTripProgress);
   if (!results.length) return;
   renderStopsList(results);
+  const routeRef = currentRoute;
   getRouteMod()
-    .then((routeM) => renderStops(results, routeM.stopPopupHtml))
+    .then((routeM) => {
+      if (currentRoute !== routeRef || currentRoute.stopsResults !== results) return;
+      renderStops(results, routeM.stopPopupHtml);
+    })
     .catch((err) => console.warn("Falha ao carregar mapa da rota:", err));
 }
 
@@ -1407,19 +1411,23 @@ function logCompletedTrip() {
 }
 
 async function recalcTrip() {
-  const dest = currentRoute && currentRoute.destination;
+  const routeRef = currentRoute;
+  const dest = routeRef && routeRef.destination;
   const pos = getUserPosition();
   if (!dest || !pos) return;
 
+  const token = routeToken;
   els.tripStatus.textContent = "Você saiu da rota - recalculando...";
 
   try {
     const routeM = await getRouteMod();
+    if (token !== routeToken || currentRoute !== routeRef) return;
 
     routeM.traceRoute({ lat: pos.lat, lng: pos.lng }, dest, {
       onFound: (route) => {
+        if (token !== routeToken || currentRoute !== routeRef) return;
         currentRoute = {
-          ...currentRoute,
+          ...routeRef,
           origin: { lat: pos.lat, lng: pos.lng },
           coords: route.coordinates,
           baseCoords: route.coordinates,
@@ -1442,10 +1450,12 @@ async function recalcTrip() {
         els.tripStatus.textContent = "Rota recalculada pela sua nova posição.";
       },
       onError: () => {
+        if (token !== routeToken || currentRoute !== routeRef) return;
         els.tripStatus.textContent = "Não foi possível recalcular a rota.";
       },
     });
   } catch (err) {
+    if (token !== routeToken || currentRoute !== routeRef) return;
     console.warn("Falha ao recalcular a rota:", err);
     els.tripStatus.textContent = "Não foi possível recalcular a rota.";
   }
@@ -1872,15 +1882,17 @@ function saveCurrentDestination() {
 els.btnSaveRoute.addEventListener("click", saveCurrentDestination);
 
 els.btnClearRoute.addEventListener("click", async () => {
+  const token = ++routeToken;
   currentRoute = null;
   clearTimeout(planTimer);
   planToken += 1;
-  routeToken += 1;
   setBusy(els.btnRoute, false);
   try {
     const routeM = await getRouteMod();
+    if (token !== routeToken) return;
     routeM.clearRoute();
   } catch (e) {
+    if (token !== routeToken) return;
     console.warn(e);
   }
   resetStopsPanel("Aparece depois que você traçar uma rota.");
