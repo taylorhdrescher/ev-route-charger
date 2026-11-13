@@ -32,7 +32,7 @@ beforeEach(() => {
 
 test("sanitizeBackupData mantém só chaves conhecidas e válidas", () => {
   const { data, skipped } = sanitizeBackupData({
-    "evrc.prefs": { carId: "model-3" },
+    "evrc.prefs": { carId: "model-3", desconhecida: true },
     "evrc.favorites": [{ id: "1", lat: 1, lng: 2 }],
     "evrc.trips": [{ id: "t", label: "Casa", distanceKm: -5 }],
     "evrc.mapView": { lat: 200, lng: 0, zoom: 50 },
@@ -42,7 +42,8 @@ test("sanitizeBackupData mantém só chaves conhecidas e válidas", () => {
     desconhecida: { x: 1 },
   });
 
-  assert.deepEqual(data["evrc.prefs"], { carId: "model-3" });
+  assert.equal(data["evrc.prefs"].carId, "model-3");
+  assert.equal("desconhecida" in data["evrc.prefs"], false);
   assert.equal(data["evrc.favorites"].length, 1);
   assert.equal(data["evrc.trips"][0].distanceKm, 0);
   assert.equal("evrc.mapView" in data, false);
@@ -75,7 +76,7 @@ test("importData sanitiza dados e substitui quando merge=false", () => {
       app: APP_NAME,
       version: DATA_VERSION,
       data: {
-        "evrc.prefs": { carId: "novo" },
+        "evrc.prefs": { carId: "model-3", desconhecida: true },
         "evrc.favorites": [{ id: "f", lat: 1, lng: 2, label: "Casa" }],
         "evrc.trips": [{ id: "t", label: "Viagem", distanceKm: 10 }],
         "evrc.theme": "light",
@@ -86,7 +87,8 @@ test("importData sanitiza dados e substitui quando merge=false", () => {
 
   assert.equal(result.ok, true);
   assert.equal(result.count, 4);
-  assert.equal(JSON.parse(localStorage.getItem("evrc.prefs")).carId, "novo");
+  assert.equal(JSON.parse(localStorage.getItem("evrc.prefs")).carId, "model-3");
+  assert.equal(JSON.parse(localStorage.getItem("evrc.prefs")).desconhecida, undefined);
   assert.equal(JSON.parse(localStorage.getItem("evrc.favorites"))[0].name, "Casa");
   assert.equal(JSON.parse(localStorage.getItem("evrc.trips"))[0].label, "Viagem");
   assert.equal(localStorage.getItem("evrc.theme"), '"light"');
@@ -142,13 +144,14 @@ test("exportData descarta valores validos em JSON mas invalidos no schema", () =
   localStorage.setItem("evrc.theme", JSON.stringify("neon"));
   localStorage.setItem("evrc.mapView", JSON.stringify({ lat: 0, lng: 0, zoom: 99 }));
   localStorage.setItem("evrc.favorites", JSON.stringify([{ id: "x" }]));
-  localStorage.setItem("evrc.prefs", JSON.stringify({ carId: "model-3" }));
+  localStorage.setItem("evrc.prefs", JSON.stringify({ carId: "model-3", desconhecida: true }));
 
   const payload = exportData();
   assert.equal("evrc.theme" in payload.data, false);
   assert.equal(payload.data["evrc.mapView"].zoom, 19);
   assert.equal("evrc.favorites" in payload.data, false);
-  assert.deepEqual(payload.data["evrc.prefs"], { carId: "model-3" });
+  assert.equal(payload.data["evrc.prefs"].carId, "model-3");
+  assert.equal("desconhecida" in payload.data["evrc.prefs"], false);
 });
 
 test("clearAllData e storageUsageBytes consideram o tema", () => {

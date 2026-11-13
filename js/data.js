@@ -2,6 +2,7 @@ import { sanitizeFavorite } from "./favorites.js";
 import { sanitizeTrip } from "./history.js";
 import { sanitizeDestination } from "./session.js";
 import { sanitizeAlert } from "./alerts.js";
+import { sanitizePrefs as sanitizeCarPrefs } from "./car.js";
 import { readJson, readText, removeKey, writeJson } from "./storage.js";
 
 export const APP_NAME = "ev-route-charger";
@@ -41,7 +42,7 @@ function sanitizeList(value, sanitizer) {
 }
 
 function sanitizePrefs(value) {
-  return isPlainObject(value) ? value : null;
+  return isPlainObject(value) ? sanitizeCarPrefs(value) : null;
 }
 
 function sanitizeMapView(value) {

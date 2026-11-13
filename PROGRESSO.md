@@ -875,6 +875,11 @@ prontas. Suíte com 79 testes.
   de conectores do posto.
 - Teste cobre posto com CCS desativado, Type2 ativo e CHAdeMO zerado.
 
+### Fase 51 - prefs no backup
+- Exportação e importação passam as preferências pelo `sanitizePrefs` do carro,
+  descartando chaves desconhecidas e normalizando valores.
+- Testes cobrem limpeza de chave extra no export e no import.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-50) concluídas. Suíte com 206 testes.
+(Fases 43-51) concluídas. Suíte com 206 testes.
