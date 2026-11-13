@@ -1,5 +1,5 @@
 import { initMap, setUserPosition, getUserPosition, getMap, fitBoundsToCoords, renderStations, renderStops, clearStops, renderAlerts, showRangeCircle, clearRangeCircle, showTempPoint, clearTempPoint } from "./map.js";
-import { getCars, getPrefs, savePrefs, getCar, getUsefulRange, getChargePrefs } from "./car.js";
+import { getCars, getPrefs, savePrefs, sanitizePrefs, getCar, getUsefulRange, getChargePrefs } from "./car.js";
 import { fetchChargingStations, stationPopupHtml, filterStations, findStationNear, searchStations as searchStationsByText, clearStationsCache, sortStations, stationSummary } from "./stations.js";
 import { formatDistance, formatDuration, formatEta, formatBRL, formatBytes, stopCostBRL, CHARGE, distanceKm, chargingEnergyKwh, chargingMinutes, estimateBatteryPct, energyForDistance, effectiveChargePower, debounce } from "./utils.js";
 import { isTripActive, processPosition, stopTrip, buildRouteIndex, updateRouteIndex, startTrip, startSimulation, pauseSimulation, resumeSimulation, isSimulationPaused } from "./trip.js";
@@ -334,6 +334,7 @@ function populateCarSelect() {
 }
 
 function persist() {
+  prefs = sanitizePrefs(prefs);
   savePrefs(prefs);
   renderCarPanel();
   rebuildPlan();
@@ -344,12 +345,12 @@ els.carSelect.addEventListener("change", () => {
   persist();
 });
 
-els.customAutonomy.addEventListener("input", () => {
+els.customAutonomy.addEventListener("change", () => {
   prefs.customAutonomy = Number(els.customAutonomy.value) || 300;
   persist();
 });
 
-els.customKwh.addEventListener("input", () => {
+els.customKwh.addEventListener("change", () => {
   prefs.customKwh = Number(els.customKwh.value) || 50;
   persist();
 });
