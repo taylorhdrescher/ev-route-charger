@@ -42,7 +42,7 @@ ev-route-charger/
 - README.md             -> resumo
 
 ## Fase atual
-Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–59).
+Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–60).
 Suíte com 206 testes e build de produção validado.
 
 ## Microetapas concluídas
@@ -916,6 +916,11 @@ prontas. Suíte com 79 testes.
 - O botão de rota permanece ocupado até a rota ser encontrada ou falhar, em vez
   de ser liberado assim que o cálculo começa.
 
+### Fase 60 - rota base após fallback
+- Quando o ajuste por postos falha ou expira, ou quando o novo plano não tem
+  paradas, o mapa volta a desenhar a rota base em vez de manter a rota antiga.
+- Respostas atrasadas da rota via postos não sobrescrevem mais o fallback.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-59) concluídas. Suíte com 206 testes.
+(Fases 43-60) concluídas. Suíte com 206 testes.

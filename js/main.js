@@ -1012,7 +1012,8 @@ function resetStopsPanel(message) {
 }
 
 function applyBaseRoute() {
-  if (!currentRoute) return;
+  if (!currentRoute) return false;
+  const hadVia = Boolean(currentRoute.viaKey);
   currentRoute.coords = currentRoute.baseCoords || currentRoute.coords;
   currentRoute.totalMeters = currentRoute.baseMeters ?? currentRoute.totalMeters;
   currentRoute.totalTime = currentRoute.baseTime ?? currentRoute.totalTime;
@@ -1020,6 +1021,25 @@ function applyBaseRoute() {
   const index = buildRouteIndex(currentRoute.coords);
   currentRoute.index = index;
   if (isTripActive()) updateRouteIndex(index);
+  return hadVia;
+}
+
+async function showBaseRoute() {
+  if (!currentRoute) return;
+  const token = planToken;
+  const origin = currentRoute.origin;
+  const destination = currentRoute.destination;
+  if (!origin || !destination) return;
+
+  try {
+    const routeM = await getRouteMod();
+    if (token !== planToken || !currentRoute || currentRoute.origin !== origin || currentRoute.destination !== destination) return;
+    routeM.traceRoute(origin, destination, {
+      onError: (err) => console.warn("Falha ao redesenhar a rota base:", err),
+    });
+  } catch (err) {
+    console.warn("Falha ao carregar a rota base:", err);
+  }
 }
 
 function viaKeyOf(via) {
@@ -1029,7 +1049,7 @@ function viaKeyOf(via) {
 async function applyViaRoute(results, token) {
   const via = viaPointsFromStops(results);
   if (!via.length) {
-    applyBaseRoute();
+    if (applyBaseRoute()) void showBaseRoute();
     return;
   }
 
@@ -1071,6 +1091,7 @@ async function applyViaRoute(results, token) {
       console.warn("Rota via postos demorou demais; usando a rota direta.");
       applyBaseRoute();
       currentRoute.stopsResults = results;
+      void showBaseRoute();
       finish();
     }, 20000);
 
@@ -1078,6 +1099,7 @@ async function applyViaRoute(results, token) {
       routeM.traceRoute(origin, destination, {
         via,
         onFound: (route) => {
+          if (settled) return;
           if (token !== planToken) {
             finish();
             return;
@@ -1093,16 +1115,24 @@ async function applyViaRoute(results, token) {
           finish();
         },
         onError: (err) => {
+          if (settled) return;
           console.warn("Falha ao traçar rota via postos:", err);
-          applyBaseRoute();
-          currentRoute.stopsResults = results;
+          if (token === planToken) {
+            applyBaseRoute();
+            currentRoute.stopsResults = results;
+            void showBaseRoute();
+          }
           finish();
         },
       });
     } catch (err) {
+      if (settled) return;
       console.warn("Falha ao iniciar rota via postos:", err);
-      applyBaseRoute();
-      currentRoute.stopsResults = results;
+      if (token === planToken) {
+        applyBaseRoute();
+        currentRoute.stopsResults = results;
+        void showBaseRoute();
+      }
       finish();
     }
   });
@@ -1142,7 +1172,7 @@ async function buildChargingPlan() {
   });
 
   if (!stops.length) {
-    applyBaseRoute();
+    const hadVia = applyBaseRoute();
     resetStopsPanel(
       `Sem paradas: ${usefulRange} km de alcance cobrem os ${formatDistance(baseMeters)} da rota.`
     );
@@ -1150,6 +1180,7 @@ async function buildChargingPlan() {
     currentRoute.chargeMin = 0;
     currentRoute.stopsResults = [];
     updateRouteSummary();
+    if (hadVia) void showBaseRoute();
     return;
   }
 
