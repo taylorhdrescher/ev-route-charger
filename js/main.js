@@ -1737,7 +1737,7 @@ function renderFavorites() {
 
     li.append(info, remove);
 
-    makeActivatable(li, () => {
+    makeActivatable(info, () => {
       els.routeDest.value = fav.label;
       traceToDestination({ lat: fav.lat, lng: fav.lng, label: fav.label });
     });

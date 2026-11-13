@@ -680,9 +680,11 @@ body.light-theme .empty-state {
 
 .fav-info {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 0.1rem;
   min-width: 0;
+  cursor: pointer;
 }
 
 .fav-info .station-meta {
@@ -746,6 +748,7 @@ body.light-theme .empty-state {
 
 .btn:focus-visible,
 .alert-btn:focus-visible,
+.fav-info:focus-visible,
 .fav-remove-btn:focus-visible,
 .chip:focus-visible,
 .panel select:focus-visible,

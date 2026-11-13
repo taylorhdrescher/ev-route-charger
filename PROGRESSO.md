@@ -900,6 +900,11 @@ prontas. Suíte com 79 testes.
   interpretá-las como `0,0`.
 - Testes cobrem `lat`/`lng` vazios e com espaços.
 
+### Fase 56 - favoritos acessíveis
+- O item de favorito não é mais um botão contendo outro botão; apenas a área de
+  informações ativa a rota, e o botão de remover permanece separado.
+- Foco visível e cursor adicionados à área clicável do favorito.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-55) concluídas. Suíte com 206 testes.
+(Fases 43-56) concluídas. Suíte com 206 testes.
