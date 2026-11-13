@@ -15,8 +15,9 @@ export function nextStop(results, traveledKm = 0) {
 export function stopEtaSeconds(stop, { traveledKm = 0, totalKm = 0, totalTime = 0 } = {}) {
   const total = Number(totalKm);
   const time = Number(totalTime);
-  if (!stop || !(total > 0) || !(time >= 0)) return null;
-  const remainingKm = Math.max(0, Number(stop.atKm) - (Number(traveledKm) || 0));
+  const atKm = Number(stop && stop.atKm);
+  if (!stop || !Number.isFinite(atKm) || !(total > 0) || !(time >= 0)) return null;
+  const remainingKm = Math.max(0, atKm - (Number(traveledKm) || 0));
   return time * (remainingKm / total);
 }
 

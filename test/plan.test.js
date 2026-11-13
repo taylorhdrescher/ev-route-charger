@@ -29,6 +29,8 @@ test("stopEtaSeconds calcula tempo proporcional até a parada", () => {
   assert.equal(stopEtaSeconds({ atKm: 100 }, { traveledKm: 100, totalKm: 200, totalTime: 7200 }), 0);
   assert.equal(stopEtaSeconds({ atKm: 100 }, { traveledKm: 200, totalKm: 200, totalTime: 7200 }), 0);
   assert.equal(stopEtaSeconds(null, { totalKm: 200, totalTime: 7200 }), null);
+  assert.equal(stopEtaSeconds({ atKm: "x" }, { totalKm: 200, totalTime: 7200 }), null);
+  assert.equal(stopEtaSeconds({}, { totalKm: 200, totalTime: 7200 }), null);
   assert.equal(stopEtaSeconds({ atKm: 100 }, { totalKm: 0, totalTime: 7200 }), null);
 });
 

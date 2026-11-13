@@ -885,6 +885,10 @@ prontas. Suíte com 79 testes.
 - Booleanos, arrays, objetos e strings em branco deixam de passar como 0,0.
 - Testes cobrem strings com espaços, booleanos, arrays e objetos.
 
+### Fase 53 - ETA de parada
+- `stopEtaSeconds` retorna `null` quando `atKm` está ausente ou não é numérico.
+- Testes cobrem `atKm` inválido e objeto de parada vazio.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-52) concluídas. Suíte com 206 testes.
+(Fases 43-53) concluídas. Suíte com 206 testes.
