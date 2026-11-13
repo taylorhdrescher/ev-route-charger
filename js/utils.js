@@ -27,17 +27,16 @@ export function toFiniteNumber(value, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-export function isValidLatLng(lat, lng) {
-  if (
-    lat === null ||
-    lat === undefined ||
-    lat === "" ||
-    lng === null ||
-    lng === undefined ||
-    lng === ""
-  ) {
-    return false;
+function isCoordValue(value) {
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value === "string") {
+    return value.trim() !== "" && Number.isFinite(Number(value));
   }
+  return false;
+}
+
+export function isValidLatLng(lat, lng) {
+  if (!isCoordValue(lat) || !isCoordValue(lng)) return false;
   const a = Number(lat);
   const b = Number(lng);
   return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180;

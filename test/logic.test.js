@@ -701,9 +701,15 @@ test("isValidLatLng valida faixas e tipos", () => {
   assert.equal(isValidLatLng(0, 0), true);
   assert.equal(isValidLatLng(-23.5, -46.6), true);
   assert.equal(isValidLatLng(90, 180), true);
+  assert.equal(isValidLatLng(" -23.5 ", "-46.6"), true);
   assert.equal(isValidLatLng(91, 0), false);
   assert.equal(isValidLatLng(0, 181), false);
   assert.equal(isValidLatLng("x", 0), false);
+  assert.equal(isValidLatLng("", 0), false);
+  assert.equal(isValidLatLng("   ", 0), false);
+  assert.equal(isValidLatLng(true, false), false);
+  assert.equal(isValidLatLng([], []), false);
+  assert.equal(isValidLatLng({}, {}), false);
 });
 
 test("formatDistance, formatDuration e formatEta tratam inválidos", () => {

@@ -880,6 +880,11 @@ prontas. Suíte com 79 testes.
   descartando chaves desconhecidas e normalizando valores.
 - Testes cobrem limpeza de chave extra no export e no import.
 
+### Fase 52 - coordenadas estritas
+- `isValidLatLng` aceita apenas números finitos ou strings numéricas não vazias.
+- Booleanos, arrays, objetos e strings em branco deixam de passar como 0,0.
+- Testes cobrem strings com espaços, booleanos, arrays e objetos.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-51) concluídas. Suíte com 206 testes.
+(Fases 43-52) concluídas. Suíte com 206 testes.
