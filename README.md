@@ -67,7 +67,7 @@ Projeto desenvolvido didaticamente, uma microetapa por vez.
 ## Stack
 
 HTML, CSS e JavaScript (ES modules) + [Vite](https://vitejs.dev/). Sem
-framework de UI. Testes com `node --test` (184 testes de lógica, dados e
+framework de UI. Testes com `node --test` (200 testes de lógica, dados e
 markup).
 
 ## Como rodar
@@ -98,7 +98,8 @@ css/style.css         # tema escuro e componentes
 js/main.js            # orquestração da UI, rota, viagem e persistência
 js/map.js             # inicialização do Leaflet e camadas
 js/stations.js        # Overpass, filtros, busca e cache de postos
-js/route.js           # geocoding + rota (LRM/OSRM), carregado sob demanda
+js/route.js           # rota (LRM/OSRM), carregado sob demanda
+js/geocode.js         # Nominatim com timeout e fallback de coordenadas
 js/routeInfo.js       # popup seguro de paradas da rota
 js/geo.js             # índice da rota, projeção, plano de paradas, trechos
 js/plan.js            # próximas paradas, ETA, estatísticas e avisos do plano

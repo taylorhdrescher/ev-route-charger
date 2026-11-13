@@ -830,6 +830,33 @@ prontas. Suíte com 79 testes.
   `npm.cmd run build` OK. O chunk lazy da rota (~552 kB) continua acima do
   limite de aviso do Vite, sem falhar o build.
 
+## Rodada 10 (Microetapas 601+)
+
+### Fase 43 - CI e repositório
+- Workflow GitHub Actions com Node 20/22, testes, build e artifact `dist`.
+- Dependabot para npm e GitHub Actions; repositório privado conectado ao remoto.
+
+### Fase 44 - preferências e storage
+- `sanitizePrefs` virou whitelist e não aceita mais chaves desconhecidas.
+- `getCars` devolve cópias; `getCar`/`getUsefulRange` toleram chamada sem prefs.
+- `writeJson` rejeita `undefined` e valores circulares sem gravar lixo.
+- `exportData` passa pelo schema antes de exportar.
+
+### Fase 45 - geocoding isolado
+- `js/geocode.js` extraído de `route.js`, com timeout de 15 s e abort externo.
+- Testes cobrem coordenadas, Nominatim, HTTP, JSON inválido e timeout.
+
+### Fase 46 - rota, mapa e avisos
+- Plano avisa bateria estimada na chegada; ordenação por rota pré-calcula a
+  posição de cada posto.
+- `sanitizeMapView` valida centro e zoom antes de restaurar o mapa.
+- Rota retornada pelo LRM é validada; falhas de import assíncrono são tratadas.
+- Resumo e histórico usam guards para tempo/carga ausentes.
+
+### Fase 47 - performance do plano e documentação
+- `planStops` reaproveita um único índice da rota e ignora alcance útil zero.
+- README/PROGRESSO atualizados; suíte passou de 184 para 200 testes.
+
 ## Status final
-Fases 1–26 concluídas (Microetapas 1–444) e Rodada 9 (Fases 27–42)
-concluída. Suíte com 184 testes.
+Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
+(Fases 43-47) concluídas. Suíte com 200 testes.
