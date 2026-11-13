@@ -905,6 +905,9 @@ prontas. Suíte com 79 testes.
   informações ativa a rota, e o botão de remover permanece separado.
 - Foco visível e cursor adicionados à área clicável do favorito.
 
+### Fase 57 - movimento reduzido
+- Atalhos e rolagens programáticas respeitam `prefers-reduced-motion: reduce`.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-56) concluídas. Suíte com 206 testes.
+(Fases 43-57) concluídas. Suíte com 206 testes.

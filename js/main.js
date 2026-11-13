@@ -1930,14 +1930,18 @@ if (shared) {
 }
 
 const action = new URLSearchParams(window.location.search).get("action");
+const scrollMode =
+  window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
 if (action === "route") {
   els.routeDest.focus();
 } else if (action === "favorites") {
-  els.favList.scrollIntoView({ behavior: "smooth", block: "start" });
+  els.favList.scrollIntoView({ behavior: scrollMode, block: "start" });
 } else if (action === "alerts") {
-  els.alertsList.scrollIntoView({ behavior: "smooth", block: "start" });
+  els.alertsList.scrollIntoView({ behavior: scrollMode, block: "start" });
 } else if (action === "history") {
-  els.tripHistory.scrollIntoView({ behavior: "smooth", block: "start" });
+  els.tripHistory.scrollIntoView({ behavior: scrollMode, block: "start" });
 }
 
 function updateNetworkStatus() {
@@ -2208,7 +2212,7 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     if (els.shortcutsHelp) {
       els.shortcutsHelp.open = true;
-      els.shortcutsHelp.scrollIntoView({ behavior: "smooth", block: "start" });
+      els.shortcutsHelp.scrollIntoView({ behavior: scrollMode, block: "start" });
     }
   }
 });
