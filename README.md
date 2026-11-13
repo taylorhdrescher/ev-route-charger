@@ -67,7 +67,7 @@ Projeto desenvolvido didaticamente, uma microetapa por vez.
 ## Stack
 
 HTML, CSS e JavaScript (ES modules) + [Vite](https://vitejs.dev/). Sem
-framework de UI. Testes com `node --test` (200 testes de lógica, dados e
+framework de UI. Testes com `node --test` (205 testes de lógica, dados e
 markup).
 
 ## Como rodar
@@ -107,6 +107,7 @@ js/trip.js            # GPS, progresso/desvio e simulação de viagem
 js/tripMath.js        # matemática de simulação, velocidade e GPS parado
 js/car.js             # carros, preferências, validação e alcance útil
 js/storage.js         # leitura/escrita segura no localStorage
+js/theme.js           # tema claro/escuro/automático persistido em JSON
 js/alerts.js          # alertas comunitários, prioridade, voz e expiração
 js/favorites.js       # destinos favoritos
 js/session.js         # última rota e rotas recentes
@@ -116,7 +117,7 @@ js/history.js         # histórico de viagens concluídas
 js/data.js            # exportar/importar dados e resumo do backup
 js/utils.js           # distância, formatos, energia/tempo/custo
 test/                 # testes (lógica, geo, postos, carro, plano, viagem,
-                      # alertas, storage, dados, share, utils, rota e markup)
+                      # alertas, storage, tema, dados, share, utils, rota e markup)
 public/               # manifest, service worker, offline.html e ícone
 ```
 

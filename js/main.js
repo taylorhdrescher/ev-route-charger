@@ -9,7 +9,8 @@ import { getActiveAlerts, addAlert, removeAlert, alertPopupHtml, ALERT_TYPES, ne
 import { getFavorites, addFavorite, removeFavorite, shortLabel } from "./favorites.js";
 import { saveLastDestination, getLastDestination, clearLastDestination, addRecentDestination, getRecentDestinations, clearRecentDestinations } from "./session.js";
 import { exportData, importData, clearAllData, storageUsageBytes, summarizeBackup, describeBackup } from "./data.js";
-import { readJson, readText, removeKey, writeJson } from "./storage.js";
+import { removeKey } from "./storage.js";
+import { normalizeTheme, readTheme, saveTheme, THEME_PREFS } from "./theme.js";
 import { buildShareUrl, buildShareText, parseShareParams } from "./share.js";
 import { getTrips, addTrip, clearTrips } from "./history.js";
 import {
@@ -202,8 +203,6 @@ function makeActivatable(el, onActivate) {
   });
 }
 
-const THEME_KEY = "evrc.theme";
-const THEME_PREFS = ["dark", "light", "auto"];
 let themePref = "dark";
 let toastTimer = null;
 
@@ -222,19 +221,6 @@ function focusStatus(el) {
   } catch (err) {
     el.focus();
   }
-}
-
-function normalizeTheme(value) {
-  return THEME_PREFS.includes(value) ? value : "dark";
-}
-
-function readTheme() {
-  const legacy = readText(THEME_KEY, "");
-  if (THEME_PREFS.includes(legacy)) {
-    writeJson(THEME_KEY, legacy);
-    return legacy;
-  }
-  return normalizeTheme(readJson(THEME_KEY, "dark"));
 }
 
 function effectiveTheme(pref) {
@@ -263,7 +249,7 @@ function applyTheme(theme, { persist = true } = {}) {
     els.btnTheme.setAttribute("aria-label", `Tema atual: ${themeLabel(themePref)}. Alternar tema.`);
     els.btnTheme.setAttribute("aria-pressed", themePref === "light" ? "true" : "false");
   }
-  if (persist) writeJson(THEME_KEY, themePref);
+  if (persist) saveTheme(themePref);
 }
 
 function initTheme() {

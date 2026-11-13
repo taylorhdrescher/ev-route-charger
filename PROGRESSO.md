@@ -857,6 +857,12 @@ prontas. Suíte com 79 testes.
 - `planStops` reaproveita um único índice da rota e ignora alcance útil zero.
 - README/PROGRESSO atualizados; suíte passou de 184 para 200 testes.
 
+### Fase 48 - persistência de tema
+- Tema passou a ser salvo como JSON em `evrc.theme`, compatível com backup.
+- `js/theme.js` centraliza normalização, leitura e gravação; valores legados em
+  texto puro são migrados automaticamente.
+- Testes cobrem padrão, JSON válido, migração legada e storage bloqueado.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-47) concluídas. Suíte com 200 testes.
+(Fases 43-48) concluídas. Suíte com 205 testes.
