@@ -42,8 +42,8 @@ ev-route-charger/
 - README.md             -> resumo
 
 ## Fase atual
-Fases 1–5 concluídas · Fase 6 em andamento
--> Fase 6, Microetapa 144 concluída: Verificação final da rodada 95–144
+Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–58).
+Suíte com 206 testes e build de produção validado.
 
 ## Microetapas concluídas
 - Microetapa 1: Preparando a estrutura inicial (projeto Vite + pastas + arquivos)
@@ -908,6 +908,10 @@ prontas. Suíte com 79 testes.
 ### Fase 57 - movimento reduzido
 - Atalhos e rolagens programáticas respeitam `prefers-reduced-motion: reduce`.
 
+### Fase 58 - aviso de bateria por trecho
+- O aviso de bateria baixa é rearmado quando a bateria estimada volta a ficar
+  acima do mínimo de chegada, permitindo avisar em trechos posteriores.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-57) concluídas. Suíte com 206 testes.
+(Fases 43-58) concluídas. Suíte com 206 testes.

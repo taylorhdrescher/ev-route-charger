@@ -44,7 +44,7 @@ Projeto desenvolvido didaticamente, uma microetapa por vez.
 - Filtros de postos persistentes (potência/conector/gratuidade/24h/ordenação),
   busca por nome, atualização forçada e limpeza do cache, e filtro "somente
   perto da rota".
-- Backup/restauração (schema v2) de preferências, favoritos, alertas, rotas
+- Backup/restauração (schema v3) de preferências, favoritos, alertas, rotas
   recentes, histórico, estado do mapa e tema em JSON, com nome datado, limite de
   2 MB, resumo do conteúdo, confirmação, importação por substituição e validação
   de versão; backups inválidos não apagam dados existentes. Inclui uso de

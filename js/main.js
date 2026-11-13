@@ -1372,6 +1372,8 @@ function renderTripProgress(progress) {
     const warning = `Bateria estimada em ${batteryPct.toFixed(0)}%, abaixo do mínimo de chegada (${charge.arrivePct}%). Considere recarregar.`;
     els.tripStatus.textContent = warning;
     if (prefs.voiceAlerts) speakText(warning);
+  } else if (!lowBattery) {
+    lowBatteryWarned = false;
   }
 
   const driveSec = totalKm > 0 ? currentRoute.totalTime * (progress.remainingKm / totalKm) : 0;
