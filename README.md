@@ -67,7 +67,7 @@ Projeto desenvolvido didaticamente, uma microetapa por vez.
 ## Stack
 
 HTML, CSS e JavaScript (ES modules) + [Vite](https://vitejs.dev/). Sem
-framework de UI. Testes com `node --test` (205 testes de lógica, dados e
+framework de UI. Testes com `node --test` (206 testes de lógica, dados e
 markup).
 
 ## Como rodar

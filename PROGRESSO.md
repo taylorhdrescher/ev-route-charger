@@ -870,6 +870,11 @@ prontas. Suíte com 79 testes.
 - Botão de rota só é reativado pela requisição ainda atual, sem sobrescrever
   uma busca mais nova.
 
+### Fase 50 - conectores OSM
+- Tomadas marcadas como `no`, `none`, `false` ou `0` não entram mais na lista
+  de conectores do posto.
+- Teste cobre posto com CCS desativado, Type2 ativo e CHAdeMO zerado.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-49) concluídas. Suíte com 205 testes.
+(Fases 43-50) concluídas. Suíte com 206 testes.

@@ -129,6 +129,19 @@ test("normalizeStation valida coordenadas e normaliza campos", () => {
   assert.equal(normalizeStation(node(11, null, 0, {})), null);
 });
 
+test("normalizeStation ignora tomadas marcadas como indisponiveis", () => {
+  const station = normalizeStation(
+    node(12, 0, 0, {
+      name: "Posto Misto",
+      "socket:ccs": "no",
+      "socket:type2": "yes",
+      "socket:chademo": "0",
+    })
+  );
+
+  assert.deepEqual(station.connectors, ["type2"]);
+});
+
 test("dedupeStations remove ids repetidos e nomes iguais muito próximos", () => {
   const a = { id: "node/1", name: "Posto A", lat: 0, lon: 0 };
   const sameId = { id: "node/1", name: "Outro nome", lat: 0.2, lon: 0.2 };

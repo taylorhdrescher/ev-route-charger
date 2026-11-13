@@ -76,7 +76,10 @@ function normalize(el) {
   if (!isValidLatLng(lat, lon)) return null;
 
   const name = tags.name || tags.operator || tags.brand || "Posto sem nome";
-  const connectors = CONNECTOR_KEYS.filter((k) => `socket:${k}` in tags);
+  const connectors = CONNECTOR_KEYS.filter((k) => {
+    const value = tags[`socket:${k}`];
+    return value != null && !/^(no|none|false|0)$/i.test(String(value).trim());
+  });
   if (!connectors.length) {
     if (/\bDC\b/i.test(name)) connectors.push("DC");
     else if (/\bAC\b/i.test(name)) connectors.push("AC");
