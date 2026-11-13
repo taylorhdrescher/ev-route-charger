@@ -906,6 +906,7 @@ function updateRouteSummary() {
       : "0 (carga atual)";
 
   const car = getCar(prefs);
+  const usefulRange = getUsefulRange(prefs);
   const totalKm = currentRoute.totalMeters / 1000;
   const stats = planStats(results, {
     totalKm,
@@ -1061,36 +1062,47 @@ async function applyViaRoute(results, token) {
 
     timer = setTimeout(() => {
       if (settled) return;
+      if (token !== planToken) {
+        finish();
+        return;
+      }
       console.warn("Rota via postos demorou demais; usando a rota direta.");
       applyBaseRoute();
       currentRoute.stopsResults = results;
       finish();
     }, 20000);
 
-    routeM.traceRoute(origin, destination, {
-      via,
-      onFound: (route) => {
-        if (token !== planToken) {
+    try {
+      routeM.traceRoute(origin, destination, {
+        via,
+        onFound: (route) => {
+          if (token !== planToken) {
+            finish();
+            return;
+          }
+          currentRoute.coords = route.coordinates;
+          currentRoute.totalMeters = route.summary.totalDistance;
+          currentRoute.totalTime = route.summary.totalTime;
+          currentRoute.viaKey = key;
+          const index = buildRouteIndex(route.coordinates);
+          currentRoute.index = index;
+          if (isTripActive()) updateRouteIndex(index);
+          currentRoute.stopsResults = reprojectStops(results, route.coordinates);
           finish();
-          return;
-        }
-        currentRoute.coords = route.coordinates;
-        currentRoute.totalMeters = route.summary.totalDistance;
-        currentRoute.totalTime = route.summary.totalTime;
-        currentRoute.viaKey = key;
-        const index = buildRouteIndex(route.coordinates);
-        currentRoute.index = index;
-        if (isTripActive()) updateRouteIndex(index);
-        currentRoute.stopsResults = reprojectStops(results, route.coordinates);
-        finish();
-      },
-      onError: (err) => {
-        console.warn("Falha ao traçar rota via postos:", err);
-        applyBaseRoute();
-        currentRoute.stopsResults = results;
-        finish();
-      },
-    });
+        },
+        onError: (err) => {
+          console.warn("Falha ao traçar rota via postos:", err);
+          applyBaseRoute();
+          currentRoute.stopsResults = results;
+          finish();
+        },
+      });
+    } catch (err) {
+      console.warn("Falha ao iniciar rota via postos:", err);
+      applyBaseRoute();
+      currentRoute.stopsResults = results;
+      finish();
+    }
   });
 }
 
@@ -1300,7 +1312,7 @@ function renderTripProgress(progress) {
       ? `${averageSpeedKmh(progress.traveledKm, elapsed).toFixed(0)} km/h · ${formatDuration(elapsed)}`
       : "—";
 
-  const totalKm = currentRoute.totalMeters / 1000;
+  const totalKm = Math.max(0, Number(currentRoute.totalMeters) / 1000 || 0);
 
   const nextEtaSec = stopEtaSeconds(nextStop, {
     traveledKm: progress.traveledKm,
@@ -1333,7 +1345,7 @@ function renderTripProgress(progress) {
     if (prefs.voiceAlerts) speakText(warning);
   }
 
-  const driveSec = currentRoute.totalTime * (progress.remainingKm / totalKm);
+  const driveSec = totalKm > 0 ? currentRoute.totalTime * (progress.remainingKm / totalKm) : 0;
 
   els.tripEta.textContent = formatEta(driveSec + pendingChargeMin * 60);
 
@@ -1345,7 +1357,8 @@ function logCompletedTrip() {
   tripLogged = true;
 
   const results = currentRoute.stopsResults || [];
-  const totalKm = currentRoute.totalMeters / 1000;
+  const totalKm = Math.max(0, Number(currentRoute.totalMeters) / 1000 || 0);
+  if (!(totalKm > 0)) return;
   const car = getCar(prefs);
   const stats = planStats(results, {
     totalKm,
@@ -1373,39 +1386,44 @@ async function recalcTrip() {
   const pos = getUserPosition();
   if (!dest || !pos) return;
 
-  els.tripStatus.textContent = "Você saiu da rota — recalculando...";
+  els.tripStatus.textContent = "Você saiu da rota - recalculando...";
 
-  const routeM = await getRouteMod();
+  try {
+    const routeM = await getRouteMod();
 
-  routeM.traceRoute({ lat: pos.lat, lng: pos.lng }, dest, {
-    onFound: (route) => {
-      currentRoute = {
-        ...currentRoute,
-        origin: { lat: pos.lat, lng: pos.lng },
-        coords: route.coordinates,
-        baseCoords: route.coordinates,
-        totalMeters: route.summary.totalDistance,
-        baseMeters: route.summary.totalDistance,
-        totalTime: route.summary.totalTime,
-        baseTime: route.summary.totalTime,
-        viaKey: "",
-        stopsCount: 0,
-        chargeMin: 0,
-        stopsResults: [],
-      };
+    routeM.traceRoute({ lat: pos.lat, lng: pos.lng }, dest, {
+      onFound: (route) => {
+        currentRoute = {
+          ...currentRoute,
+          origin: { lat: pos.lat, lng: pos.lng },
+          coords: route.coordinates,
+          baseCoords: route.coordinates,
+          totalMeters: route.summary.totalDistance,
+          baseMeters: route.summary.totalDistance,
+          totalTime: route.summary.totalTime,
+          baseTime: route.summary.totalTime,
+          viaKey: "",
+          stopsCount: 0,
+          chargeMin: 0,
+          stopsResults: [],
+        };
 
-      const index = buildRouteIndex(route.coordinates);
-      currentRoute.index = index;
-      updateRouteIndex(index);
-      updateRouteSummary();
-      buildChargingPlan();
+        const index = buildRouteIndex(route.coordinates);
+        currentRoute.index = index;
+        updateRouteIndex(index);
+        updateRouteSummary();
+        buildChargingPlan();
 
-      els.tripStatus.textContent = "Rota recalculada pela sua nova posição.";
-    },
-    onError: () => {
-      els.tripStatus.textContent = "Não foi possível recalcular a rota.";
-    },
-  });
+        els.tripStatus.textContent = "Rota recalculada pela sua nova posição.";
+      },
+      onError: () => {
+        els.tripStatus.textContent = "Não foi possível recalcular a rota.";
+      },
+    });
+  } catch (err) {
+    console.warn("Falha ao recalcular a rota:", err);
+    els.tripStatus.textContent = "Não foi possível recalcular a rota.";
+  }
 }
 
 els.btnTrip.addEventListener("click", async () => {
@@ -1571,6 +1589,7 @@ async function traceToDestination(destination) {
         els.routeSummary.classList.add("hidden");
         els.btnSaveRoute.disabled = true;
         els.btnSimulate.disabled = true;
+        els.btnTrip.disabled = true;
         els.btnShare.disabled = true;
         els.btnCopySummary.disabled = true;
         els.btnFitRoute.disabled = true;
