@@ -399,7 +399,7 @@ els.departPct.addEventListener("input", () => {
 });
 
 els.pricePerKwh.addEventListener("input", () => {
-  prefs.pricePerKwh = Math.max(0, Number(els.pricePerKwh.value) || 0);
+  prefs.pricePerKwh = Math.min(10, Math.max(0, Number(els.pricePerKwh.value) || 0));
   savePrefs(prefs);
   refreshCostUi();
 });

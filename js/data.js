@@ -155,9 +155,7 @@ export function importData(payload, { merge = true } = {}) {
   }
 
   if (!merge) {
-    for (const key of DATA_KEYS) {
-      removeKey(key);
-    }
+    clearAllData();
   }
 
   let count = 0;

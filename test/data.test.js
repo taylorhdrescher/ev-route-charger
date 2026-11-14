@@ -94,6 +94,22 @@ test("importData sanitiza dados e substitui quando merge=false", () => {
   assert.equal(localStorage.getItem("evrc.theme"), '"light"');
 });
 
+test("importData replace limpa o mudo de alertas", () => {
+  localStorage.setItem("evrc.alertMute", JSON.stringify({ until: Date.now() + 60000 }));
+
+  const result = importData(
+    {
+      app: APP_NAME,
+      version: DATA_VERSION,
+      data: { "evrc.theme": "light" },
+    },
+    { merge: false }
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(localStorage.getItem("evrc.alertMute"), null);
+});
+
 test("importData não apaga dados quando só há chaves inválidas", () => {
   localStorage.setItem("evrc.prefs", JSON.stringify({ carId: "antigo" }));
 

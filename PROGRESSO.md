@@ -43,7 +43,7 @@ ev-route-charger/
 
 ## Fase atual
 Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–61).
-Suíte com 206 testes e build de produção validado.
+Suíte com 207 testes e build de produção validado.
 
 ## Microetapas concluídas
 - Microetapa 1: Preparando a estrutura inicial (projeto Vite + pastas + arquivos)
@@ -926,6 +926,13 @@ prontas. Suíte com 79 testes.
   "Traçar rota", sem depender de geocodificação do rótulo.
 - Editar o destino manualmente descarta a coordenada pendente.
 
+### Fase 62 - limites de tarifa e importação
+- A tarifa digitada é limitada a 10 R$/kWh também no estado em memória, sem
+  divergir do valor sanitizado salvo.
+- Importar um backup com substituição total agora também limpa o silenciamento
+  de alertas, junto com as demais chaves do app.
+- Teste novo cobre a limpeza do mudo no import replace.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-61) concluídas. Suíte com 206 testes.
+(Fases 43-62) concluídas. Suíte com 207 testes.
