@@ -205,6 +205,7 @@ function makeActivatable(el, onActivate) {
 
 let themePref = "dark";
 let toastTimer = null;
+let pendingDestination = null;
 
 function showToast(message, type = "info") {
   if (!els.toast) return;
@@ -1594,6 +1595,7 @@ els.btnPauseSim.addEventListener("click", () => {
 });
 
 async function traceToDestination(destination) {
+  pendingDestination = null;
   const token = ++routeToken;
   planToken += 1;
   clearTimeout(planTimer);
@@ -1683,6 +1685,7 @@ async function traceToDestination(destination) {
 }
 
 async function traceTo(query) {
+  pendingDestination = null;
   const token = ++routeToken;
   setBusy(els.btnRoute, true);
   els.routeStatus.textContent = "Localizando destino...";
@@ -1714,7 +1717,17 @@ els.btnRoute.addEventListener("click", () => {
     els.routeStatus.textContent = "Informe um destino para traçar a rota.";
     return;
   }
+  if (pendingDestination && query === pendingDestination.label) {
+    const destination = pendingDestination;
+    pendingDestination = null;
+    traceToDestination(destination);
+    return;
+  }
   traceTo(query);
+});
+
+els.routeDest.addEventListener("input", () => {
+  pendingDestination = null;
 });
 
 els.routeDest.addEventListener("keydown", (event) => {
@@ -1954,12 +1967,14 @@ updateStorageStatus();
 const lastRoute = getLastDestination();
 if (lastRoute) {
   els.routeDest.value = lastRoute.label;
+  pendingDestination = lastRoute;
   els.routeStatus.textContent = `Última rota: ${lastRoute.label}. Toque em "Traçar rota" para retomar.`;
 }
 
 const shared = parseShareParams(window.location.search);
 if (shared) {
   els.routeDest.value = shared.label;
+  pendingDestination = shared;
   els.routeStatus.textContent = `Rota compartilhada: ${shared.label}. Toque em "Traçar rota" para carregar.`;
 }
 
