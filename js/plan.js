@@ -38,7 +38,8 @@ export function planStats(
   const chargeCost = stops.reduce((acc, stop) => acc + stopCostBRL(stop, price), 0);
   const energyKwh = energyForDistance(kwh, autonomy, totalKm);
   const energyCost = energyKwh * price;
-  const legs = legDistances(totalKm, stops.map((stop) => stop.atKm));
+  const chargeStops = stops.filter((stop) => stop.station && (Number(stop.chargeMin) || 0) > 0);
+  const legs = legDistances(totalKm, chargeStops.map((stop) => stop.atKm));
   const maxLegKm = legs.length ? Math.max(...legs) : Number(totalKm) || 0;
 
   return {

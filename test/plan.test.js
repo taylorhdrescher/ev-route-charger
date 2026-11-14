@@ -53,7 +53,20 @@ test("planStats agrega paradas, desvio, recarga e custos", () => {
   assert.equal(stats.energyKwh, 80);
   assert.equal(stats.energyCost, 160);
   assert.equal(stats.totalCost, 200);
-  assert.equal(stats.maxLegKm, 120);
+  assert.equal(stats.maxLegKm, 180);
+});
+
+test("planStats ignora paradas sem recarga ao dividir os trechos", () => {
+  const stats = planStats(
+    [
+      { n: 1, atKm: 100, station: null, chargeMin: null },
+      { n: 2, atKm: 200, station: { name: "B" }, chargeMin: 0 },
+      { n: 3, atKm: 300, station: { name: "C" }, chargeMin: 10 },
+    ],
+    { totalKm: 400 }
+  );
+
+  assert.equal(stats.maxLegKm, 300);
 });
 
 test("planStats lida com lista vazia e dados inválidos", () => {

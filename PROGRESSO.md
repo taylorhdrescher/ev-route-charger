@@ -43,7 +43,7 @@ ev-route-charger/
 
 ## Fase atual
 Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–61).
-Suíte com 207 testes e build de produção validado.
+Suíte com 208 testes e build de produção validado.
 
 ## Microetapas concluídas
 - Microetapa 1: Preparando a estrutura inicial (projeto Vite + pastas + arquivos)
@@ -933,6 +933,15 @@ prontas. Suíte com 79 testes.
   de alertas, junto com as demais chaves do app.
 - Teste novo cobre a limpeza do mudo no import replace.
 
+### Fase 63 - trechos reais e busca de postos
+- O maior trecho agora ignora paradas sem posto ou sem recarga, evitando dividir
+  a autonomia em pontos onde o carro não vai carregar.
+- A busca de postos usa token próprio: respostas antigas não sobrescrevem a
+  busca mais recente e o estado ocupado não é liberado por engano.
+- O filtro de alertas tolera valores inválidos sem quebrar a atualização.
+- A cópia de fallback remove o textarea temporário mesmo quando o comando falha.
+- Teste novo cobre paradas sem recarga na divisão dos trechos.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-62) concluídas. Suíte com 207 testes.
+(Fases 43-63) concluídas. Suíte com 208 testes.

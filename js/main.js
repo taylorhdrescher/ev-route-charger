@@ -481,6 +481,8 @@ els.btnLocate.addEventListener("click", () => {
 
 let stations = [];
 let stationsUpdatedAt = 0;
+let stationsToken = 0;
+let stationsBusy = false;
 let stationFilters = {
   minPower: Number(prefs.stationMinPower) || 0,
   connector: prefs.stationConnector || "",
@@ -563,24 +565,32 @@ function renderStationList(list = stations, sortMode = "distance", routeIndex = 
 }
 
 async function searchStations(force = false) {
+  const token = ++stationsToken;
   const map = getMap();
   const bounds = map.getBounds();
   const bbox = [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()];
 
+  stationsBusy = true;
   els.btnStations.disabled = true;
   els.btnRefreshStations.disabled = true;
   els.stationsStatus.textContent = force ? "Atualizando postos..." : "Buscando postos...";
 
   try {
-    stations = await fetchChargingStations(bbox, { force });
+    const result = await fetchChargingStations(bbox, { force });
+    if (token !== stationsToken) return;
+    stations = result;
     stationsUpdatedAt = Date.now();
     renderFilteredStations();
   } catch (err) {
+    if (token !== stationsToken) return;
     els.stationsStatus.textContent = "Falha ao buscar postos. Verifique conexão e tente novamente.";
     console.error(err);
   } finally {
-    els.btnStations.disabled = !navigator.onLine;
-    els.btnRefreshStations.disabled = !navigator.onLine;
+    if (token === stationsToken) {
+      stationsBusy = false;
+      els.btnStations.disabled = !navigator.onLine;
+      els.btnRefreshStations.disabled = !navigator.onLine;
+    }
   }
 }
 
@@ -773,12 +783,13 @@ function refreshAlerts() {
   }
 
   const filter = els.alertTypeFilter.value;
+  const filterMeta = ALERT_TYPES[filter];
   const stats = alertStats(alerts);
   const soon = stats.expiringSoon ? ` · ${stats.expiringSoon} expira(m) em até 30 min` : "";
 
-  if (filter) {
+  if (filter && filterMeta) {
     const shown = filterAlerts(alerts, filter).length;
-    els.alertsStatus.textContent = `${shown} de ${alerts.length} alerta(s) · ${ALERT_TYPES[filter].label}${soon}.`;
+    els.alertsStatus.textContent = `${shown} de ${alerts.length} alerta(s) · ${filterMeta.label}${soon}.`;
     return;
   }
 
@@ -1999,8 +2010,10 @@ function updateNetworkStatus() {
     ? "Online"
     : "Offline — buscas de postos e rotas podem falhar.";
   els.netStatus.classList.toggle("warn", !online);
-  els.btnStations.disabled = !online;
-  els.btnRefreshStations.disabled = !online;
+  if (!stationsBusy) {
+    els.btnStations.disabled = !online;
+    els.btnRefreshStations.disabled = !online;
+  }
 }
 
 window.addEventListener("online", updateNetworkStatus);
@@ -2017,19 +2030,20 @@ async function copyText(text) {
     console.warn("Clipboard indisponível:", err);
   }
 
+  let area = null;
   try {
-    const area = document.createElement("textarea");
+    area = document.createElement("textarea");
     area.value = text;
     area.style.position = "fixed";
     area.style.opacity = "0";
     document.body.appendChild(area);
     area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    return ok;
+    return document.execCommand("copy");
   } catch (err) {
     console.warn("Não foi possível copiar:", err);
     return false;
+  } finally {
+    if (area) area.remove();
   }
 }
 
