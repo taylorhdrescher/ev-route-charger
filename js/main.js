@@ -2,7 +2,7 @@ import { initMap, setUserPosition, getUserPosition, getMap, fitBoundsToCoords, r
 import { getCars, getPrefs, savePrefs, sanitizePrefs, getCar, getUsefulRange, getChargePrefs } from "./car.js";
 import { fetchChargingStations, stationPopupHtml, filterStations, findStationNear, searchStations as searchStationsByText, clearStationsCache, sortStations, stationSummary } from "./stations.js";
 import { formatDistance, formatDuration, formatEta, formatBRL, formatBytes, stopCostBRL, CHARGE, distanceKm, chargingEnergyKwh, chargingMinutes, estimateBatteryPct, energyForDistance, effectiveChargePower, debounce } from "./utils.js";
-import { isTripActive, processPosition, stopTrip, buildRouteIndex, updateRouteIndex, startTrip, startSimulation, pauseSimulation, resumeSimulation, isSimulationPaused } from "./trip.js";
+import { isTripActive, processPosition, stopTrip, buildRouteIndex, updateRouteIndex, resetDeviation, startTrip, startSimulation, pauseSimulation, resumeSimulation, isSimulationPaused } from "./trip.js";
 import { simulationMultiplier } from "./tripMath.js";
 import { viaPointsFromStops, reprojectStops, stationsNearRoute, nearestOnRoute } from "./geo.js";
 import { getActiveAlerts, addAlert, removeAlert, alertPopupHtml, ALERT_TYPES, nearestAlert, isSpeechSupported, speakAlert, speakText, ageMinutes, minutesLeft, playBeep, filterAlerts, sortAlerts, sortAlertsByDistance, alertStats, muteAlerts, unmuteAlerts, muteRemainingMinutes } from "./alerts.js";
@@ -1476,6 +1476,7 @@ async function recalcTrip() {
           origin: { lat: pos.lat, lng: pos.lng },
           coords: route.coordinates,
           baseCoords: route.coordinates,
+          baseIndex: null,
           totalMeters: route.summary.totalDistance,
           baseMeters: route.summary.totalDistance,
           totalTime: route.summary.totalTime,
@@ -1490,17 +1491,20 @@ async function recalcTrip() {
         currentRoute.index = index;
         updateRouteIndex(index);
         updateRouteSummary();
+        if (stations.length) renderFilteredStations();
         buildChargingPlan();
 
         els.tripStatus.textContent = "Rota recalculada pela sua nova posição.";
       },
       onError: () => {
         if (token !== routeToken || currentRoute !== routeRef) return;
+        resetDeviation();
         els.tripStatus.textContent = "Não foi possível recalcular a rota.";
       },
     });
   } catch (err) {
     if (token !== routeToken || currentRoute !== routeRef) return;
+    resetDeviation();
     console.warn("Falha ao recalcular a rota:", err);
     els.tripStatus.textContent = "Não foi possível recalcular a rota.";
   }

@@ -58,6 +58,11 @@ export function updateRouteIndex(index) {
   lastIdx = 0;
 }
 
+export function resetDeviation() {
+  offRouteStreak = 0;
+  deviateFired = false;
+}
+
 export function isTripActive() {
   return watchId !== null || simState !== null;
 }

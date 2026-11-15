@@ -942,6 +942,12 @@ prontas. Suíte com 79 testes.
 - A cópia de fallback remove o textarea temporário mesmo quando o comando falha.
 - Teste novo cobre paradas sem recarga na divisão dos trechos.
 
+### Fase 64 - recálculo após desvio
+- O recálculo invalida o índice antigo da rota base e atualiza a lista de postos
+  com a nova rota assim que a rota é recalculada.
+- Falhas no recálculo liberam a detecção de desvio para tentar de novo depois,
+  em vez de deixar a viagem sem novas tentativas.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-63) concluídas. Suíte com 208 testes.
+(Fases 43-64) concluídas. Suíte com 208 testes.
