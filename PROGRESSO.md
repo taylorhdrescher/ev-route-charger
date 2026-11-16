@@ -951,3 +951,11 @@ prontas. Suíte com 79 testes.
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
 (Fases 43-64) concluídas. Suíte com 208 testes.
+
+## Ponto de retomada
+- Último commit enviado: `e7fc234`.
+- Árvore de trabalho limpa e `main` sincronizada com `origin/main`.
+- Suíte com 208 testes passando; build OK.
+- Auditoria concluída até a Fase 64. Próximos pontos menores para revisar:
+  falha de gravação em `addTrip`, fallback silencioso ao falhar a rota base e
+  raio não finito em `showRangeCircle`.
