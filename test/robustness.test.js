@@ -37,6 +37,8 @@ import {
   clearAllData,
   storageUsageBytes,
 } from "../js/data.js";
+import { addAlert, muteAlerts, unmuteAlerts } from "../js/alerts.js";
+import { addRecentDestination, clearRecentDestinations } from "../js/session.js";
 
 beforeEach(() => {
   globalThis.localStorage = memoryStorage();
@@ -69,6 +71,21 @@ test("exportação e importação toleram storage indisponível", () => {
     assert.equal(result.count, 0);
     assert.doesNotThrow(() => clearAllData());
     assert.equal(storageUsageBytes(), 0);
+  } finally {
+    globalThis.localStorage = original;
+  }
+});
+
+test("alertas e rotas recentes informam falha de gravação", () => {
+  const original = globalThis.localStorage;
+  globalThis.localStorage = brokenStorage();
+
+  try {
+    assert.equal(addAlert({ type: "radar", lat: 0, lng: 0 }), null);
+    assert.equal(muteAlerts(15), 0);
+    assert.equal(unmuteAlerts(), false);
+    assert.deepEqual(addRecentDestination({ lat: 1, lng: 2, label: "Destino" }), []);
+    assert.equal(clearRecentDestinations(), false);
   } finally {
     globalThis.localStorage = original;
   }

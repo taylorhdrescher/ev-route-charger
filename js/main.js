@@ -806,7 +806,12 @@ function attachAlertReporters() {
       where = "no centro do mapa";
     }
 
-    addAlert({ type, lat: pos.lat, lng: pos.lng });
+    const created = addAlert({ type, lat: pos.lat, lng: pos.lng });
+    if (!created) {
+      els.alertsStatus.textContent = "Não foi possível registrar o alerta no navegador.";
+      focusStatus(els.alertsStatus);
+      return;
+    }
     refreshAlerts();
     els.alertsStatus.textContent = `Alerta de ${ALERT_TYPES[type].label} reportado ${where}.`;
   };
@@ -827,10 +832,18 @@ function attachAlertControls() {
     els.btnMuteAlerts.addEventListener("click", () => {
       const mins = muteRemainingMinutes();
       if (mins > 0) {
-        unmuteAlerts();
+        if (!unmuteAlerts()) {
+          els.alertsStatus.textContent = "Não foi possível reativar os alertas neste navegador.";
+          updateMuteButton();
+          return;
+        }
         els.alertsStatus.textContent = "Alertas reativados.";
       } else {
-        muteAlerts(15);
+        if (!muteAlerts(15)) {
+          els.alertsStatus.textContent = "Não foi possível silenciar os alertas neste navegador.";
+          updateMuteButton();
+          return;
+        }
         els.alertsStatus.textContent = "Alertas silenciados por 15 minutos.";
       }
       updateMuteButton();
@@ -838,7 +851,10 @@ function attachAlertControls() {
   }
   if (els.btnClearAlerts) {
     els.btnClearAlerts.addEventListener("click", () => {
-      removeKey("evrc.alerts");
+      if (!removeKey("evrc.alerts")) {
+        els.alertsStatus.textContent = "Não foi possível remover os alertas neste navegador.";
+        return;
+      }
       refreshAlerts();
       els.alertsStatus.textContent = "Alertas removidos.";
     });
@@ -849,7 +865,10 @@ function attachAlertControls() {
     if (!btn) return;
     const id = btn.dataset.id;
     if (!id) return;
-    removeAlert(id);
+    if (!removeAlert(id)) {
+      els.alertsStatus.textContent = "Não foi possível remover o alerta neste navegador.";
+      return;
+    }
     refreshAlerts();
   });
 }
@@ -1860,7 +1879,10 @@ function renderRecentRoutes() {
     clear.textContent = "Limpar";
     clear.setAttribute("aria-label", "Limpar rotas recentes");
     clear.addEventListener("click", () => {
-      clearRecentDestinations();
+      if (!clearRecentDestinations()) {
+        els.routeStatus.textContent = "Não foi possível limpar as rotas recentes neste navegador.";
+        return;
+      }
       renderRecentRoutes();
       els.routeStatus.textContent = "Rotas recentes limpas.";
     });
@@ -1972,24 +1994,33 @@ els.btnClearRoute.addEventListener("click", async () => {
   clearTimeout(planTimer);
   planToken += 1;
   setBusy(els.btnRoute, false);
+  let routeCleared = true;
   try {
     const routeM = await getRouteMod();
     if (token !== routeToken) return;
     routeM.clearRoute();
   } catch (e) {
     if (token !== routeToken) return;
+    routeCleared = false;
     console.warn(e);
   }
   resetStopsPanel("Aparece depois que você traçar uma rota.");
   els.routeSummary.classList.add("hidden");
-  els.routeStatus.textContent = "Rota limpa. Origem: sua localização (ou centro do mapa).";
+  const clearedLast = clearLastDestination();
+  if (!routeCleared) {
+    els.routeStatus.textContent =
+      "Rota removida do painel, mas não foi possível apagar o traçado do mapa.";
+  } else if (!clearedLast) {
+    els.routeStatus.textContent = "Rota limpa, mas não foi possível apagar a última rota salva.";
+  } else {
+    els.routeStatus.textContent = "Rota limpa. Origem: sua localização (ou centro do mapa).";
+  }
   els.btnTrip.disabled = true;
   els.btnSaveRoute.disabled = true;
   els.btnSimulate.disabled = true;
   els.btnShare.disabled = true;
   els.btnCopySummary.disabled = true;
   els.btnFitRoute.disabled = true;
-  clearLastDestination();
   resetTripUi("");
   if (stations.length) renderFilteredStations();
 });
@@ -2321,13 +2352,14 @@ window.addEventListener("beforeinstallprompt", (e) => {
 
 els.btnInstall.addEventListener("click", async () => {
   if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  try {
-    await deferredInstallPrompt.userChoice;
-  } catch (err) {
-    console.warn("Instalação cancelada:", err);
-  }
+  const prompt = deferredInstallPrompt;
   deferredInstallPrompt = null;
+  try {
+    await prompt.prompt();
+    await prompt.userChoice;
+  } catch (err) {
+    console.warn("Instalação indisponível:", err);
+  }
   els.btnInstall.classList.add("hidden");
 });
 

@@ -186,12 +186,12 @@ export function addAlert({ type, lat, lng }) {
   };
 
   list.push(alert);
-  save(dedupeAlerts(list));
+  if (!save(dedupeAlerts(list))) return null;
   return alert;
 }
 
 export function removeAlert(id) {
-  save(getActiveAlerts().filter((a) => a.id !== id));
+  return save(getActiveAlerts().filter((a) => a.id !== id));
 }
 
 export function ageMinutes(alert) {
@@ -225,12 +225,12 @@ export function nearestAlert(lat, lng, maxKm = 2) {
 export function muteAlerts(minutes = 15) {
   const mins = clamp(minutes, 1, MAX_MUTE_MIN);
   const until = Date.now() + mins * 60000;
-  writeJson(MUTE_KEY, { until });
+  if (!writeJson(MUTE_KEY, { until })) return 0;
   return until;
 }
 
 export function unmuteAlerts() {
-  removeKey(MUTE_KEY);
+  return removeKey(MUTE_KEY);
 }
 
 export function alertsMuted(now = Date.now()) {

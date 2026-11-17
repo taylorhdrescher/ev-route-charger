@@ -70,7 +70,7 @@ export function addRecentDestination(destination) {
   list.unshift(entry);
   const trimmed = list.slice(0, RECENT_MAX);
 
-  writeJson(RECENT_KEY, trimmed);
+  if (!writeJson(RECENT_KEY, trimmed)) return getRecentDestinations();
   return trimmed;
 }
 
