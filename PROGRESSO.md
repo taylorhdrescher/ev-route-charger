@@ -971,7 +971,7 @@ Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
 (Fases 43-66) concluídas. Suíte com 209 testes.
 
 ## Ponto de retomada
-- Último commit enviado: `4c440b6`.
+- Último commit de código: `4c440b6`; documentação: `bfc0328`.
 - Árvore de trabalho limpa e `main` sincronizada com `origin/main`.
 - Suíte com 209 testes passando; build OK.
 - Auditoria concluída até a Fase 66.
