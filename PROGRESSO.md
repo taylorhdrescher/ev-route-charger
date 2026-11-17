@@ -42,8 +42,8 @@ ev-route-charger/
 - README.md             -> resumo
 
 ## Fase atual
-Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–61).
-Suíte com 208 testes e build de produção validado.
+Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–66).
+Suíte com 209 testes e build de produção validado.
 
 ## Microetapas concluídas
 - Microetapa 1: Preparando a estrutura inicial (projeto Vite + pastas + arquivos)
@@ -957,14 +957,21 @@ prontas. Suíte com 79 testes.
 - O círculo de alcance ignora valores não finitos e acompanha a posição durante
   a viagem.
 
+### Fase 66 - alertas, recentes e instalação
+- Alertas reportados, removidos ou silenciados informam quando o navegador não
+  consegue gravar a alteração, em vez de mostrar sucesso falso.
+- Rotas recentes e a última rota salva também reportam falhas de limpeza, e a
+  rota limpa avisa se o traçado do mapa não pôde ser apagado.
+- A instalação PWA trata o prompt indisponível sem deixar a promise rejeitada
+  sem tratamento.
+- Teste novo cobre falhas de armazenamento em alertas e rotas recentes.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-65) concluídas. Suíte com 208 testes.
+(Fases 43-66) concluídas. Suíte com 209 testes.
 
 ## Ponto de retomada
-- Último commit enviado: `bbd0506`.
+- Último commit enviado: `4c440b6`.
 - Árvore de trabalho limpa e `main` sincronizada com `origin/main`.
-- Suíte com 208 testes passando; build OK.
-- Auditoria concluída até a Fase 65. Próximos pontos menores para revisar:
-  falha de gravação em favoritos/recentes, instalação PWA sem tratamento de erro
-  e limpeza da rota salva quando a rota base não puder ser restaurada.
+- Suíte com 209 testes passando; build OK.
+- Auditoria concluída até a Fase 66.
