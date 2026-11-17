@@ -1043,14 +1043,28 @@ async function showBaseRoute() {
   const destination = currentRoute.destination;
   if (!origin || !destination) return;
 
+  const fail = (err, label) => {
+    console.warn(label, err);
+    if (
+      token !== planToken ||
+      !currentRoute ||
+      currentRoute.origin !== origin ||
+      currentRoute.destination !== destination
+    ) {
+      return;
+    }
+    els.routeStatus.textContent =
+      "Não foi possível desenhar a rota base. Toque em Traçar rota para tentar de novo.";
+  };
+
   try {
     const routeM = await getRouteMod();
     if (token !== planToken || !currentRoute || currentRoute.origin !== origin || currentRoute.destination !== destination) return;
     routeM.traceRoute(origin, destination, {
-      onError: (err) => console.warn("Falha ao redesenhar a rota base:", err),
+      onError: (err) => fail(err, "Falha ao redesenhar a rota base:"),
     });
   } catch (err) {
-    console.warn("Falha ao carregar a rota base:", err);
+    fail(err, "Falha ao carregar a rota base:");
   }
 }
 
@@ -1348,6 +1362,7 @@ function renderTripProgress(progress) {
   if (prefs.followTrip && Number.isFinite(progress.lat) && Number.isFinite(progress.lng)) {
     getMap().panTo([progress.lat, progress.lng]);
   }
+  if (prefs.showRange) updateRangeCircle();
 
   els.tripBox.classList.remove("hidden");
   els.progressFill.style.width = `${Math.min(100, Math.max(0, progress.percent)).toFixed(1)}%`;
@@ -1441,7 +1456,7 @@ function logCompletedTrip() {
     pricePerKwh: prefs.pricePerKwh,
   });
 
-  addTrip({
+  const savedTrip = addTrip({
     label: currentRoute.destination ? currentRoute.destination.label : "Destino",
     distanceKm: totalKm,
     durationSec: (Number(currentRoute.totalTime) || 0) + stats.chargeMin * 60,
@@ -1452,7 +1467,12 @@ function logCompletedTrip() {
   });
 
   renderHistory();
-  els.historyStatus.textContent = "Viagem concluída salva no histórico.";
+  if (savedTrip && savedTrip.saved === false) {
+    els.historyStatus.textContent = "Viagem concluída, mas não foi possível salvar no histórico.";
+    showToast("Não foi possível salvar a viagem no histórico.", "error");
+  } else {
+    els.historyStatus.textContent = "Viagem concluída salva no histórico.";
+  }
 }
 
 async function recalcTrip() {
@@ -1702,6 +1722,7 @@ async function traceToDestination(destination) {
 async function traceTo(query) {
   pendingDestination = null;
   const token = ++routeToken;
+  let routed = false;
   setBusy(els.btnRoute, true);
   els.routeStatus.textContent = "Localizando destino...";
 
@@ -1715,14 +1736,16 @@ async function traceTo(query) {
       focusStatus(els.routeStatus);
       return;
     }
+    routed = true;
     await traceToDestination(destination);
   } catch (err) {
     if (token !== routeToken) return;
+    routed = false;
     els.routeStatus.textContent = "Falha ao localizar o destino (rede).";
     focusStatus(els.routeStatus);
     console.error(err);
   } finally {
-    if (token === routeToken) setBusy(els.btnRoute, false);
+    if (token === routeToken && !routed) setBusy(els.btnRoute, false);
   }
 }
 
@@ -2132,7 +2155,11 @@ els.btnFitRoute.addEventListener("click", () => {
 
 els.btnClearHistory.addEventListener("click", () => {
   if (!window.confirm("Apagar todo o histórico de viagens concluídas?")) return;
-  clearTrips();
+  if (!clearTrips()) {
+    els.historyStatus.textContent = "Não foi possível limpar o histórico de viagens.";
+    showToast("Não foi possível limpar o histórico.", "error");
+    return;
+  }
   renderHistory();
   updateStorageStatus("Histórico de viagens limpo");
 });

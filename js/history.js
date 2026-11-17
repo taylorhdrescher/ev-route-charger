@@ -78,8 +78,8 @@ export function addTrip({ label, distanceKm, durationSec, energyKwh, costBRL, la
 
   if (!trip) return null;
 
-  save([trip, ...getTrips()].slice(0, MAX_TRIPS));
-  return trip;
+  const saved = save([trip, ...getTrips()].slice(0, MAX_TRIPS));
+  return { ...trip, saved };
 }
 
 export function clearTrips() {

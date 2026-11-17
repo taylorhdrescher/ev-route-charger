@@ -91,11 +91,12 @@ export function clearTempPoint() {
 
 export function showRangeCircle(lat, lng, km) {
   if (!map || !isValidLatLng(lat, lng)) return false;
-  const meters = Math.max(0, Number(km) || 0) * 1000;
-  if (!meters) {
+  const kmValue = Number(km);
+  if (!Number.isFinite(kmValue) || kmValue <= 0) {
     clearRangeCircle();
     return false;
   }
+  const meters = kmValue * 1000;
 
   if (!rangeCircle) {
     rangeCircle = L.circle([Number(lat), Number(lng)], {

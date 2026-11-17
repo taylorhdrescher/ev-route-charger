@@ -38,6 +38,7 @@ test("addTrip normaliza texto, números e coordenadas", () => {
   assert.equal(trip.lat, null);
   assert.equal(trip.lng, null);
   assert.ok(trip.endedAt > 0);
+  assert.equal(trip.saved, true);
 });
 
 test("getTrips ignora lixo, deduplica ids e ordena por data", () => {
@@ -93,6 +94,7 @@ test("addTrip não quebra quando o armazenamento falha", () => {
     const trip = addTrip({ label: "Sem espaço", distanceKm: 5 });
     assert.ok(trip);
     assert.equal(trip.label, "Sem espaço");
+    assert.equal(trip.saved, false);
   } finally {
     globalThis.localStorage = original;
   }

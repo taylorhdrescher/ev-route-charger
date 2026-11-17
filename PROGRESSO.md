@@ -948,14 +948,23 @@ prontas. Suíte com 79 testes.
 - Falhas no recálculo liberam a detecção de desvio para tentar de novo depois,
   em vez de deixar a viagem sem novas tentativas.
 
+### Fase 65 - falhas de gravação e rota base
+- O histórico informa quando a viagem não pôde ser gravada e quando a limpeza
+  do histórico falha, em vez de mostrar uma mensagem de sucesso falsa.
+- `addTrip` retorna se a gravação funcionou, coberto por asserções de teste.
+- Se a rota base não puder ser redesenhada após um fallback, o app orienta a
+  tocar em "Traçar rota" em vez de falhar em silêncio.
+- O círculo de alcance ignora valores não finitos e acompanha a posição durante
+  a viagem.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-64) concluídas. Suíte com 208 testes.
+(Fases 43-65) concluídas. Suíte com 208 testes.
 
 ## Ponto de retomada
-- Último commit enviado: `e7fc234`.
+- Último commit enviado: `bbd0506`.
 - Árvore de trabalho limpa e `main` sincronizada com `origin/main`.
 - Suíte com 208 testes passando; build OK.
-- Auditoria concluída até a Fase 64. Próximos pontos menores para revisar:
-  falha de gravação em `addTrip`, fallback silencioso ao falhar a rota base e
-  raio não finito em `showRangeCircle`.
+- Auditoria concluída até a Fase 65. Próximos pontos menores para revisar:
+  falha de gravação em favoritos/recentes, instalação PWA sem tratamento de erro
+  e limpeza da rota salva quando a rota base não puder ser restaurada.
