@@ -42,7 +42,7 @@ ev-route-charger/
 - README.md             -> resumo
 
 ## Fase atual
-Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–66).
+Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–67).
 Suíte com 209 testes e build de produção validado.
 
 ## Microetapas concluídas
@@ -530,7 +530,7 @@ Suíte com 209 testes e build de produção validado.
 - Microetapa 144: Verificação final da rodada (Fase 6)
   - 79 testes passando, build OK e 102 IDs conferidos
 
-## Problemas pendentes
+## Limitações conhecidas
   - npm.ps1 bloqueado pela execution policy do PowerShell -> usar `npm.cmd` nos comandos.
   - Geolocalização só funciona em contexto seguro (localhost ou HTTPS).
   - Overpass não respondeu do shell deste ambiente (proxy local devolve
@@ -966,12 +966,20 @@ prontas. Suíte com 79 testes.
   sem tratamento.
 - Teste novo cobre falhas de armazenamento em alertas e rotas recentes.
 
+### Fase 67 - limpeza total e importação
+- A limpeza total informa quando o navegador não consegue apagar alguma chave,
+  em vez de recarregar como se tudo tivesse sido removido.
+- A importação com substituição aborta antes de gravar se não conseguir limpar
+  os dados antigos, evitando misturar backups.
+- Teste de storage bloqueado cobre a limpeza total e a importação por substituição.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-66) concluídas. Suíte com 209 testes.
+(Fases 43-67) concluídas. Suíte com 209 testes.
 
 ## Ponto de retomada
-- Último commit de código: `4c440b6`; documentação: `bfc0328`.
+- Último commit de código: `881b4b9`.
+- Documentação atualizada no commit mais recente.
 - Árvore de trabalho limpa e `main` sincronizada com `origin/main`.
 - Suíte com 209 testes passando; build OK.
-- Auditoria concluída até a Fase 66.
+- Auditoria concluída até a Fase 67.
