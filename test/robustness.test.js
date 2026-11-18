@@ -69,7 +69,17 @@ test("exportação e importação toleram storage indisponível", () => {
     });
     assert.equal(result.ok, false);
     assert.equal(result.count, 0);
-    assert.doesNotThrow(() => clearAllData());
+    const replace = importData(
+      {
+        app: APP_NAME,
+        version: DATA_VERSION,
+        data: { "evrc.prefs": { carId: "model-3" } },
+      },
+      { merge: false }
+    );
+    assert.equal(replace.ok, false);
+    assert.match(replace.error, /limpar/);
+    assert.equal(clearAllData(), false);
     assert.equal(storageUsageBytes(), 0);
   } finally {
     globalThis.localStorage = original;

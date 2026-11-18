@@ -155,7 +155,14 @@ export function importData(payload, { merge = true } = {}) {
   }
 
   if (!merge) {
-    clearAllData();
+    if (!clearAllData()) {
+      return {
+        ok: false,
+        count: 0,
+        skipped,
+        error: "Não foi possível limpar os dados antigos neste navegador.",
+      };
+    }
   }
 
   let count = 0;
@@ -214,9 +221,11 @@ export function describeBackup(summary) {
 }
 
 export function clearAllData() {
+  let ok = true;
   for (const key of [...DATA_KEYS, "evrc.alertMute"]) {
-    removeKey(key);
+    if (!removeKey(key)) ok = false;
   }
+  return ok;
 }
 
 export function storageUsageBytes() {

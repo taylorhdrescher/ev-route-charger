@@ -2242,7 +2242,11 @@ els.btnReset.addEventListener("click", () => {
   ) {
     return;
   }
-  clearAllData();
+  if (!clearAllData()) {
+    els.dataStatus.textContent = "Não foi possível apagar todos os dados salvos neste navegador.";
+    showToast("Falha ao apagar os dados.", "error");
+    return;
+  }
   window.location.reload();
 });
 
