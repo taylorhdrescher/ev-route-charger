@@ -103,9 +103,12 @@ export function normalizeStation(el) {
   return normalize(el);
 }
 
-async function overpassRequest(endpoint, query) {
+const OVERPASS_ATTEMPT_MS = 8000;
+const OVERPASS_TOTAL_MS = 20000;
+
+async function overpassRequest(endpoint, query, timeoutMs = OVERPASS_ATTEMPT_MS) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const res = await fetch(endpoint, {
@@ -121,9 +124,9 @@ async function overpassRequest(endpoint, query) {
   }
 }
 
-async function overpassGet(endpoint, query) {
+async function overpassGet(endpoint, query, timeoutMs = OVERPASS_ATTEMPT_MS) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const sep = endpoint.includes("?") ? "&" : "?";
@@ -173,12 +176,17 @@ export async function fetchChargingStations(bbox, { force = false } = {}) {
   }
 
   const query = buildQuery(area);
+  const deadline = Date.now() + OVERPASS_TOTAL_MS;
   let lastError = null;
 
   for (const endpoint of OVERPASS_ENDPOINTS) {
     for (const request of [overpassRequest, overpassGet]) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      const timeoutMs = Math.max(1, Math.min(OVERPASS_ATTEMPT_MS, remaining));
+
       try {
-        const data = await request(endpoint, query);
+        const data = await request(endpoint, query, timeoutMs);
         const elements = Array.isArray(data && data.elements) ? data.elements : [];
         const stations = dedupeStations(elements.map(normalize).filter(Boolean));
         cacheSet(key, { at: Date.now(), data: stations });

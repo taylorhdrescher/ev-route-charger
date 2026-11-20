@@ -1,5 +1,14 @@
-const CACHE = "evrc-v5";
-const APP_SHELL = ["/", "/index.html", "/offline.html", "/manifest.webmanifest", "/icons/icon.svg"];
+const CACHE = "evrc-v6";
+const SCOPE = new URL("./", self.location.href);
+const appUrl = (path) => new URL(path, SCOPE).href;
+const APP_SHELL = [
+  appUrl("./"),
+  appUrl("index.html"),
+  appUrl("offline.html"),
+  appUrl("manifest.webmanifest"),
+  appUrl("icons/icon.svg"),
+];
+const ASSETS_PATH = new URL("assets/", SCOPE).pathname;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(APP_SHELL)));
@@ -31,22 +40,22 @@ self.addEventListener("fetch", (event) => {
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            event.waitUntil(caches.open(CACHE).then((cache) => cache.put("/index.html", copy)));
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(appUrl("index.html"), copy)));
           }
           return response;
         })
         .catch(() =>
           caches
-            .match("/index.html")
-            .then((cached) => cached || caches.match("/offline.html"))
-            .then((cached) => cached || caches.match("/"))
+            .match(appUrl("index.html"))
+            .then((cached) => cached || caches.match(appUrl("offline.html")))
+            .then((cached) => cached || caches.match(appUrl("./")))
         )
     );
     return;
   }
 
   const isStaticAsset =
-    url.pathname.startsWith("/assets/") ||
+    url.pathname.startsWith(ASSETS_PATH) ||
     url.pathname.endsWith(".css") ||
     url.pathname.endsWith(".js") ||
     url.pathname.endsWith(".svg");
@@ -81,7 +90,7 @@ self.addEventListener("fetch", (event) => {
           event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
           return response;
         })
-        .catch(() => caches.match("/offline.html"));
+        .catch(() => caches.match(appUrl("offline.html")));
     })
   );
 });

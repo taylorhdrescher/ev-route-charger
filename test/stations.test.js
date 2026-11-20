@@ -90,6 +90,30 @@ test("cache reaproveita a área e força nova busca quando pedido", async () => 
   assert.equal(calls, 2);
 });
 
+test("fetchChargingStations para de tentar quando o prazo total termina", async () => {
+  const realNow = Date.now;
+  const realWarn = console.warn;
+  let attempts = 0;
+
+  globalThis.fetch = async () => {
+    attempts += 1;
+    Date.now = () => realNow() + 60000;
+    throw new Error("Overpass fora do ar");
+  };
+  console.warn = () => {};
+
+  try {
+    await assert.rejects(
+      () => fetchChargingStations([-1, -1, 1, 1], { force: true }),
+      /Overpass fora do ar/
+    );
+    assert.equal(attempts, 1);
+  } finally {
+    Date.now = realNow;
+    console.warn = realWarn;
+  }
+});
+
 test("powerFromText extrai kW de textos variados", () => {
   assert.equal(powerFromText("120 kW"), 120);
   assert.equal(powerFromText("22kw"), 22);

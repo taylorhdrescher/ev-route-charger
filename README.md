@@ -60,14 +60,15 @@ Projeto desenvolvido didaticamente, uma microetapa por vez.
   `aria-atomic`, foco visível, respeito a `prefers-reduced-motion`, ajustes para
   telas pequenas e aviso `<noscript>`.
 - PWA: app shell offline (mapa, postos, rotas e geocoding dependem de rede),
-  service worker v5 com stale-while-revalidate para assets, página
-  `/offline.html` como fallback, aviso de nova versão com botão "Atualizar
-  agora" e botão "Instalar app" quando o navegador oferece a instalação.
+  service worker v6 com stale-while-revalidate para assets, caminhos relativos
+  (funciona em subpastas), página offline como fallback, aviso de nova versão
+  com botão "Atualizar agora" e botão "Instalar app" quando o navegador oferece
+  a instalação.
 
 ## Stack
 
 HTML, CSS e JavaScript (ES modules) + [Vite](https://vitejs.dev/). Sem
-framework de UI. Testes com `node --test` (209 testes de lógica, dados e
+framework de UI. Testes com `node --test` (211 testes de lógica, dados e
 markup).
 
 ## Como rodar
@@ -89,6 +90,13 @@ npm.cmd test        # testes de lógica (node --test)
 npm.cmd run build   # build de produção em dist/
 npm.cmd run preview # serve o build
 ```
+
+## Deploy
+
+O workflow `.github/workflows/pages.yml` roda testes e build e publica `dist/`
+no GitHub Pages. Configure o Pages do repositório com a fonte "GitHub Actions";
+a URL final aparece na aba Pages. O build usa caminhos relativos (`base: "./"`),
+então o app funciona tanto na raiz quanto em uma subpasta.
 
 ## Estrutura
 
@@ -144,7 +152,8 @@ o mapa, calcular distâncias e acompanhar a viagem.
 
 - Geolocalização exige contexto seguro (localhost ou HTTPS).
 - Overpass/OSRM/Nominatim são serviços públicos e podem falhar ou demorar;
-  há fallback de endpoints e cache LRU de postos por 5 min (24 áreas).
+  há fallback de endpoints, prazo total de 20 s para postos (8 s por tentativa)
+  e cache LRU de postos por 5 min (24 áreas).
 - O plano de paradas é calculado sobre a rota base (origem → destino) e o
   desvio real é aplicado depois; em desvios grandes pode ficar otimista.
 - Consumo e bateria usam eficiência média (kWh ÷ autonomia), não telemetria.

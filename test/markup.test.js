@@ -18,9 +18,15 @@ test("HTML tem skip link, main focável e IDs únicos", () => {
   assert.ok(html.includes('tabindex="-1"'));
   assert.ok(html.includes('id="toast"'));
   assert.ok(html.includes('aria-atomic="true"'));
+  assert.ok(html.includes('href="./manifest.webmanifest"'));
+  assert.ok(html.includes('src="./js/main.js"'));
 
   const list = ids(html);
   assert.equal(new Set(list).size, list.length);
+});
+
+test("HTML não contém texto duplamente codificado", () => {
+  assert.equal(/[ÃÂâ][^\sA-Za-z0-9]/.test(html), false);
 });
 
 test("todas as referências getElementById do main existem no HTML", () => {
@@ -28,6 +34,12 @@ test("todas as referências getElementById do main existem no HTML", () => {
   const refs = [...main.matchAll(/getElementById\("([^"]+)"\)/g)].map((m) => m[1]);
   const missing = [...new Set(refs)].filter((id) => !htmlIds.has(id));
   assert.deepEqual(missing, []);
+
+  const declaredEls = new Set(
+    [...main.matchAll(/^\s{2}([A-Za-z0-9_]+): document\.getElementById/gm)].map((m) => m[1])
+  );
+  const usedEls = [...new Set([...main.matchAll(/\bels\.([A-Za-z0-9_]+)/g)].map((m) => m[1]))];
+  assert.deepEqual(usedEls.filter((key) => !declaredEls.has(key)), []);
 });
 
 test("manifest é JSON válido com atalhos esperados", () => {
@@ -37,6 +49,8 @@ test("manifest é JSON válido com atalhos esperados", () => {
   assert.equal(manifest.name, "EV Route Charger");
   assert.equal(manifest.prefer_related_applications, false);
   assert.equal(manifest.launch_handler.client_mode, "navigate-existing");
+  assert.equal(manifest.start_url, "./");
+  assert.equal(manifest.icons[0].src, "./icons/icon.svg");
   const actions = manifest.shortcuts.map((s) => new URL(s.url, "https://x/").searchParams.get("action"));
   assert.deepEqual(actions.sort(), ["alerts", "favorites", "history", "route"]);
 });
@@ -46,14 +60,15 @@ test("service worker só ativa nova versão após mensagem", () => {
   assert.ok(sw.includes('addEventListener("message"'));
   const installBlock = sw.match(/addEventListener\("install"[\s\S]*?\n\}\);/)[0];
   assert.equal(installBlock.includes("skipWaiting"), false);
-  assert.ok(sw.includes('"evrc-v5"'));
-  assert.ok(sw.includes('"/offline.html"'));
+  assert.ok(sw.includes('"evrc-v6"'));
+  assert.ok(sw.includes('appUrl("offline.html")'));
+  assert.ok(main.includes('register("./sw.js")'));
 });
 
 test("página offline tem conteúdo mínimo e link de retorno", () => {
   assert.ok(offline.includes('<html lang="pt-BR">'));
   assert.ok(offline.includes("Você está offline"));
-  assert.ok(offline.includes('href="/"'));
+  assert.ok(offline.includes('href="./"'));
   assert.ok(offline.includes("viewport"));
 });
 

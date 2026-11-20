@@ -42,8 +42,8 @@ ev-route-charger/
 - README.md             -> resumo
 
 ## Fase atual
-Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–67).
-Suíte com 209 testes e build de produção validado.
+Projeto concluído: Fases 1–26, Rodada 9 (Fases 27–42) e Rodada 10 (Fases 43–68).
+Suíte com 211 testes e build de produção validado.
 
 ## Microetapas concluídas
 - Microetapa 1: Preparando a estrutura inicial (projeto Vite + pastas + arquivos)
@@ -533,9 +533,9 @@ Suíte com 209 testes e build de produção validado.
 ## Limitações conhecidas
   - npm.ps1 bloqueado pela execution policy do PowerShell -> usar `npm.cmd` nos comandos.
   - Geolocalização só funciona em contexto seguro (localhost ou HTTPS).
-  - Overpass não respondeu do shell deste ambiente (proxy local devolve
-    406/500), mas funciona no navegador; 1ª requisição às vezes dá 504 e o
-    fallback de endpoints resolve (só demora).
+  - Overpass abortou no Chrome headless deste ambiente; a busca agora termina
+    em até 20 s (8 s por tentativa) e mostra falha, em vez de ficar presa em
+    "Buscando postos...".
   - Paradas são planejadas sobre a rota base (origem -> destino) e o desvio real
     é aplicado depois; em desvios muito grandes o espaçamento pode ficar levemente
     otimista.
@@ -973,13 +973,25 @@ prontas. Suíte com 79 testes.
   os dados antigos, evitando misturar backups.
 - Teste de storage bloqueado cobre a limpeza total e a importação por substituição.
 
+### Fase 68 - PWA relativa, deploy e robustez final
+- HTML, manifest, service worker, offline e registro passaram a usar caminhos
+  relativos; `vite.config.js` define `base: "./"`, validando root e subpasta.
+- Workflow de GitHub Pages adicionado com testes, build e publicação de `dist/`.
+- `els.stopsList` declarado, eliminando o erro `innerHTML` no painel de paradas.
+- Overpass ganhou limite total de 20 s (8 s por tentativa), evitando botão e
+  status presos em "Buscando postos..." quando os endpoints não respondem.
+- Testes cobrem referências `els.*`, prazo total do Overpass, markup relativo e
+  texto duplamente codificado no HTML.
+- Validação headless: PWA/offline em `/` e `/repo/`, geolocalização fake, rota,
+  falha graciosa de postos e nenhuma exceção de JavaScript.
+
 ## Status final
 Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
-(Fases 43-67) concluídas. Suíte com 209 testes.
+(Fases 43-68) concluídas. Suíte com 211 testes.
 
 ## Ponto de retomada
-- Último commit de código: `881b4b9`.
-- Documentação atualizada no commit mais recente.
-- Árvore de trabalho limpa e `main` sincronizada com `origin/main`.
-- Suíte com 209 testes passando; build OK.
-- Auditoria concluída até a Fase 67.
+- Último commit: `4c0d3a3`.
+- Mudanças da Fase 68 incluídas: PWA/deploy, `stopsList` e timeout do Overpass.
+- Árvore de trabalho limpa; entrega publicada na branch `main`.
+- Suíte com 211 testes passando; build OK.
+- Auditoria concluída até a Fase 68.

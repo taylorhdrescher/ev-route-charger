@@ -144,6 +144,7 @@ const els = {
   tripEta: document.getElementById("trip-eta"),
   stopsStatus: document.getElementById("stops-status"),
   stopCount: document.getElementById("stop-count"),
+  stopsList: document.getElementById("stops-list"),
   alertPardal: document.getElementById("alert-pardal"),
   alertPolicia: document.getElementById("alert-policia"),
   alertAcidente: document.getElementById("alert-acidente"),
@@ -2375,7 +2376,7 @@ window.addEventListener("appinstalled", () => {
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("/sw.js")
+      .register("./sw.js")
       .then((registration) => {
         const showUpdate = () => {
           if (els.swUpdate) els.swUpdate.classList.remove("hidden");
@@ -2426,4 +2427,3 @@ window.EVRC = {
 };
 
 startAlertWatcher();
-console.log("EV Route Charger: iniciado", getUserPosition());
