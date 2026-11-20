@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: vars.EVRC_PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,8 +39,6 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -47,6 +46,7 @@ jobs:
           path: dist
 
   deploy:
+    if: vars.EVRC_PAGES_ENABLED == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

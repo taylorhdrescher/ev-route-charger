@@ -94,9 +94,10 @@ npm.cmd run preview # serve o build
 ## Deploy
 
 O workflow `.github/workflows/pages.yml` roda testes e build e publica `dist/`
-no GitHub Pages. Configure o Pages do repositório com a fonte "GitHub Actions";
-a URL final aparece na aba Pages. O build usa caminhos relativos (`base: "./"`),
-então o app funciona tanto na raiz quanto em uma subpasta.
+no GitHub Pages. Primeiro habilite o Pages do repositório com a fonte "GitHub
+Actions" e crie a variável `EVRC_PAGES_ENABLED=true`; sem isso o deploy fica
+ignorado e o CI continua normal. A URL final aparece na aba Pages. O build usa
+caminhos relativos (`base: "./"`), então o app funciona na raiz ou em subpasta.
 
 ## Estrutura
 

@@ -549,6 +549,9 @@ Suíte com 211 testes e build de produção validado.
     real do veículo.
   - Offline cobre o app shell; mapa, postos, rotas e geocoding ainda dependem
     de rede (OSM/Overpass/OSRM/Nominatim).
+  - O plano atual do GitHub não permite Pages neste repositório privado; o
+    deploy fica ignorado até o Pages ser habilitado e `EVRC_PAGES_ENABLED=true`
+    ser definido.
 
 ## Status
 Fases 1–5 concluídas (Microetapas 11–15). Fase 6: Microetapas 16 (code
@@ -976,7 +979,9 @@ prontas. Suíte com 79 testes.
 ### Fase 68 - PWA relativa, deploy e robustez final
 - HTML, manifest, service worker, offline e registro passaram a usar caminhos
   relativos; `vite.config.js` define `base: "./"`, validando root e subpasta.
-- Workflow de GitHub Pages adicionado com testes, build e publicação de `dist/`.
+- Workflow de GitHub Pages adicionado com testes, build e publicação de `dist/`,
+  agora condicionado a `EVRC_PAGES_ENABLED` porque o plano atual não habilita
+  Pages em repositório privado.
 - `els.stopsList` declarado, eliminando o erro `innerHTML` no painel de paradas.
 - Overpass ganhou limite total de 20 s (8 s por tentativa), evitando botão e
   status presos em "Buscando postos..." quando os endpoints não respondem.
@@ -990,7 +995,7 @@ Fases 1-26 concluídas (Microetapas 1-444), Rodada 9 (Fases 27-42) e Rodada 10
 (Fases 43-68) concluídas. Suíte com 211 testes.
 
 ## Ponto de retomada
-- Último commit: `4c0d3a3`.
+- Último commit: o da Fase 68 (ver `git log -1`).
 - Mudanças da Fase 68 incluídas: PWA/deploy, `stopsList` e timeout do Overpass.
 - Árvore de trabalho limpa; entrega publicada na branch `main`.
 - Suíte com 211 testes passando; build OK.
