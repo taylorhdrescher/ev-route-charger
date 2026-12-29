@@ -95,3 +95,9 @@ test("status dinâmicos usam regiões vivas e botões têm tipo", () => {
   const missingType = buttons.filter((tag) => !/\btype="(button|submit|reset)"/.test(tag));
   assert.deepEqual(missingType, []);
 });
+
+test("classe .hidden esconde mesmo elementos com display próprio (ex.: aviso de nova versão)", () => {
+  const css = readFileSync(new URL("../css/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.hidden\s*\{\s*display:\s*none\s*!important;?\s*\}/);
+  assert.ok(html.includes('id="sw-update" class="update-banner hidden"'));
+});

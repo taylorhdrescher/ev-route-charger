@@ -1,9 +1,30 @@
 # EV Route Charger
 
+[![CI](https://github.com/taylorhdrescher/ev-route-charger/actions/workflows/ci.yml/badge.svg)](https://github.com/taylorhdrescher/ev-route-charger/actions/workflows/ci.yml)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES%20modules-f7df1e)
+![Vite](https://img.shields.io/badge/Vite-8-646cff)
+![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8)
+![Testes](https://img.shields.io/badge/testes-212-brightgreen)
+![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
+
 App/site estilo Waze para carros elétricos: mapa, rota, cálculo de paradas por
 autonomia, ETA, tempo de viagem + recarga e alertas (pardal, polícia, etc).
 
 Projeto desenvolvido didaticamente, uma microetapa por vez.
+
+![Rota de São Paulo a Campinas com distância, tempo, consumo e bateria na chegada](docs/rota.png)
+
+**Destaques**
+
+- Plano de paradas de recarga calculado pela autonomia do carro, com a rota
+  refeita passando pelos postos.
+- Postos de recarga reais do OpenStreetMap, com filtros, busca e cache.
+- Acompanhamento da viagem por GPS ou simulação, com aviso de bateria baixa.
+- Funciona offline como app instalável (PWA).
+- 212 testes automatizados rodando no CI (Node 22 e 24) a cada push.
+- Segurança: todo texto vindo de serviços externos passa por `escapeHtml`
+  antes de entrar na página (proteção contra XSS), e os dados salvos são
+  validados ao carregar.
 
 ## Recursos
 
@@ -68,7 +89,7 @@ Projeto desenvolvido didaticamente, uma microetapa por vez.
 ## Stack
 
 HTML, CSS e JavaScript (ES modules) + [Vite](https://vitejs.dev/). Sem
-framework de UI. Testes com `node --test` (211 testes de lógica, dados e
+framework de UI. Testes com `node --test` (212 testes de lógica, dados e
 markup).
 
 ## Como rodar
@@ -161,3 +182,7 @@ o mapa, calcular distâncias e acompanhar a viagem.
 - A voz depende do SpeechSynthesis do navegador (qualidade varia).
 - O chunk da rota (Leaflet Routing Machine) tem ~551 kB e é carregado só ao
   traçar rota.
+
+## Licença
+
+[MIT](LICENSE).

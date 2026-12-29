@@ -237,8 +237,10 @@ body {
   gap: 0.35rem;
 }
 
+/* Utilitário: esconder sempre vence, mesmo de regras declaradas depois
+   (ex.: .update-banner { display: flex }). */
 .hidden {
-  display: none;
+  display: none !important;
 }
 
 .update-banner {
