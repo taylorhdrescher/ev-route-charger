@@ -1,5 +1,86 @@
 import { stopCostBRL, energyForDistance } from "./utils.js";
-import { legDistances } from "./geo.js";
+import { legDistances, pointAtKm } from "./geo.js";
+
+/**
+ * Escolhe onde parar para recarregar, um posto de cada vez.
+ *
+ * O plano ideal para no limite do alcance (firstKm, depois a cada stepKm).
+ * Só que em muitos trechos de estrada não existe carregador perto desse
+ * ponto. Nesse caso a parada recua pela rota (backtrackKm por vez) até achar
+ * um posto, como um motorista faria: recarregar antes, em vez de seguir
+ * para um trecho sem posto. A parada seguinte é recalculada a partir de onde
+ * a recarga realmente aconteceu, para o próximo trecho nunca passar do alcance.
+ *
+ * findStation(lat, lng) devolve um posto ou null. Ela é recebida por
+ * parâmetro para esta função não depender de rede e poder ser testada.
+ */
+export async function placeStopsWithStations({
+  coords,
+  totalKm,
+  firstKm,
+  stepKm,
+  findStation,
+  backtrackKm = 40,
+  maxBacktracks = 3,
+  minGapKm = 20,
+  maxStops = 12,
+  isCancelled = () => false,
+}) {
+  const total = Number(totalKm) || 0;
+  const step = Number(stepKm) || 0;
+  let target = Number(firstKm) || 0;
+  const stops = [];
+  if (!Array.isArray(coords) || coords.length < 2 || !(total > 0) || !(step > 0) || !(target > 0)) {
+    return stops;
+  }
+
+  let previousKm = 0;
+  while (target < total - 1 && stops.length < maxStops) {
+    const candidates = [target];
+    for (let i = 1; i <= maxBacktracks; i++) {
+      const km = target - backtrackKm * i;
+      if (km > previousKm + minGapKm) candidates.push(km);
+    }
+
+    let chosen = null;
+    for (const km of candidates) {
+      if (isCancelled()) return null;
+      const point = pointAtKm(coords, km);
+      if (!point) continue;
+      let station = null;
+      try {
+        station = await findStation(point.lat, point.lng);
+      } catch {
+        station = null;
+      }
+      if (station) {
+        chosen = { km, point, station };
+        break;
+      }
+    }
+
+    if (!chosen) {
+      const point = pointAtKm(coords, target);
+      if (!point) break;
+      chosen = { km: target, point, station: null };
+    }
+
+    stops.push({
+      n: stops.length + 1,
+      atKm: chosen.km,
+      lat: chosen.point.lat,
+      lng: chosen.point.lng,
+      station: chosen.station,
+      plannedKm: target,
+      movedBackKm: Math.max(0, target - chosen.km),
+    });
+
+    previousKm = chosen.km;
+    target = chosen.km + step;
+  }
+
+  return stops;
+}
 
 export function pendingStops(results, traveledKm = 0) {
   const km = Number(traveledKm) || 0;

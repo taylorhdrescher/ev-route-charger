@@ -104,3 +104,95 @@ test("planWarnings avisa quando não há paradas e planStatusText resume", () =>
   assert.ok(planStatusText(stats, ["alerta"]).includes("alerta"));
   assert.equal(planStatusText(null), "Nenhuma parada planejada.");
 });
+
+// ---- placeStopsWithStations: recuar quando não há posto à frente ----
+import { placeStopsWithStations } from "../js/plan.js";
+
+// Rota reta de ~333 km para o norte (3 graus de latitude).
+const rotaReta = Array.from({ length: 31 }, (_, i) => [i * 0.1, 0]);
+const KM_POR_GRAU = 111.19;
+
+test("placeStopsWithStations para no ponto ideal quando há posto ali", async () => {
+  const stops = await placeStopsWithStations({
+    coords: rotaReta,
+    totalKm: 333,
+    firstKm: 240,
+    stepKm: 210,
+    findStation: async () => ({ name: "Posto" }),
+  });
+  assert.equal(stops.length, 1);
+  assert.equal(stops[0].atKm, 240);
+  assert.equal(stops[0].movedBackKm, 0);
+});
+
+test("placeStopsWithStations recua pela rota até achar posto", async () => {
+  // Só existem postos até o km 170.
+  const findStation = async (lat) => (lat * KM_POR_GRAU <= 170 ? { name: "Posto" } : null);
+  const stops = await placeStopsWithStations({
+    coords: rotaReta,
+    totalKm: 333,
+    firstKm: 240,
+    stepKm: 210,
+    findStation,
+  });
+  assert.equal(stops[0].atKm, 160);
+  assert.equal(stops[0].movedBackKm, 80);
+  assert.ok(stops[0].station);
+});
+
+test("placeStopsWithStations recalcula a próxima parada a partir da recarga real", async () => {
+  const findStation = async (lat) => {
+    const km = lat * KM_POR_GRAU;
+    return km <= 170 || km >= 300 ? { name: "Posto" } : null;
+  };
+  const stops = await placeStopsWithStations({
+    coords: rotaReta,
+    totalKm: 600,
+    firstKm: 240,
+    stepKm: 100,
+    findStation,
+  });
+  // Recarregou no km 160, então a próxima é no km 260 (e não 340),
+  // recuando até 220/180... sem posto, fica no 260 marcada sem posto.
+  assert.equal(stops[0].atKm, 160);
+  assert.equal(stops[1].plannedKm, 260);
+  for (let i = 1; i < stops.length; i++) {
+    assert.ok(stops[i].atKm - stops[i - 1].atKm <= 100, "nenhum trecho passa do alcance");
+  }
+});
+
+test("placeStopsWithStations mantém a parada sem posto quando nada aparece", async () => {
+  const stops = await placeStopsWithStations({
+    coords: rotaReta,
+    totalKm: 333,
+    firstKm: 240,
+    stepKm: 210,
+    findStation: async () => null,
+  });
+  assert.equal(stops.length, 1);
+  assert.equal(stops[0].atKm, 240);
+  assert.equal(stops[0].station, null);
+});
+
+test("placeStopsWithStations não quebra se a busca falhar e respeita cancelamento", async () => {
+  const comErro = await placeStopsWithStations({
+    coords: rotaReta,
+    totalKm: 333,
+    firstKm: 240,
+    stepKm: 210,
+    findStation: async () => {
+      throw new Error("rede caiu");
+    },
+  });
+  assert.equal(comErro[0].station, null);
+
+  const cancelado = await placeStopsWithStations({
+    coords: rotaReta,
+    totalKm: 333,
+    firstKm: 240,
+    stepKm: 210,
+    isCancelled: () => true,
+    findStation: async () => ({ name: "Posto" }),
+  });
+  assert.equal(cancelado, null);
+});

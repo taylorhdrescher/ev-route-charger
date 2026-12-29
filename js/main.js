@@ -19,6 +19,7 @@ import {
   stopEtaSeconds,
   planStats,
   planWarnings,
+  placeStopsWithStations,
 } from "./plan.js";
 import { averageSpeedKmh, activeElapsedSec } from "./tripMath.js";
 
@@ -997,6 +998,7 @@ function renderStopsList(results) {
           : `desvio ~${Math.max(0, Number(stop.detourKm) || 0).toFixed(1)} km`
       );
       bits.push(`recarga ~${stop.chargeMin} min`);
+      if (stop.movedBackKm > 0) bits.push(`antecipada ${Math.round(stop.movedBackKm)} km (sem posto mais à frente)`);
       if (stop.energyKwh != null) {
         bits.push(stop.free ? "grátis" : `~${formatBRL(stopCostBRL(stop, prefs.pricePerKwh))}`);
       }
@@ -1238,16 +1240,33 @@ async function buildChargingPlan() {
   const filterNote = filtersActive ? " com os filtros ativos" : "";
   els.stopsStatus.textContent = `Procurando postos${filterNote} próximos de cada parada (${CHARGE.searchRadiusKm} km, estendendo para 20 km se vazio)...`;
 
-  const results = [];
-  for (const stop of stops) {
-    if (token !== planToken) return;
+  const stepKm =
+    stops.length > 1
+      ? stops[1].atKm - stops[0].atKm
+      : car.autonomy * ((charge.departPct - charge.arrivePct) / 100);
+  const placed = await placeStopsWithStations({
+    coords: baseCoords,
+    totalKm: baseMeters / 1000,
+    firstKm: stops[0].atKm,
+    stepKm,
+    isCancelled: () => token !== planToken,
+    findStation: async (lat, lng) => {
+      try {
+        return await findStationNear(lat, lng, CHARGE.searchRadiusKm, stationFilters);
+      } catch (err) {
+        console.warn("Falha ao buscar posto perto da parada:", err);
+        return null;
+      } finally {
+        // Intervalo entre buscas para respeitar o limite de uso do Overpass.
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+    },
+  });
+  if (!placed || token !== planToken) return;
 
-    let station = null;
-    try {
-      station = await findStationNear(stop.lat, stop.lng, CHARGE.searchRadiusKm, stationFilters);
-    } catch (err) {
-      console.warn(`Falha ao buscar posto perto da parada ${stop.n}:`, err);
-    }
+  const results = [];
+  for (const stop of placed) {
+    const station = stop.station;
 
     results.push({
       ...stop,
@@ -1269,8 +1288,6 @@ async function buildChargingPlan() {
       free: station ? station.fee === "Grátis" : false,
       pricePerKwh: prefs.pricePerKwh,
     });
-
-    await new Promise((resolve) => setTimeout(resolve, 200));
   }
 
   if (token !== planToken) return;
@@ -1688,7 +1705,9 @@ async function traceToDestination(destination) {
           chargeMin: 0,
           stopsResults: [],
         };
-        els.routeStatus.textContent = `Rota até ${destination.label}`;
+        els.routeStatus.textContent = userPos
+          ? `Rota até ${destination.label}`
+          : `Rota até ${destination.label}, saindo do centro do mapa. Toque em "Minha localização" para sair de onde você está.`;
         focusStatus(els.routeStatus);
         tripLogged = false;
         lowBatteryWarned = false;
@@ -2202,7 +2221,10 @@ els.btnExport.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  // Horário local de quem baixou (toISOString daria o horário UTC).
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}-${pad(now.getMinutes())}`;
   a.download = `ev-route-charger-${stamp}.json`;
   document.body.appendChild(a);
   a.click();

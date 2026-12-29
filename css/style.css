@@ -408,9 +408,16 @@ body.light-theme .empty-state {
 }
 
 
+/* No computador o painel lateral é bem mais alto que a tela: o mapa fica
+   preso no topo com a altura da janela, em vez de esticar junto com o painel. */
 #map {
   flex: 1;
-  min-height: 70vh;
+  position: sticky;
+  top: 0.75rem;
+  align-self: flex-start;
+  height: calc(100vh - 1.5rem);
+  height: calc(100dvh - 1.5rem);
+  min-height: 420px;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -425,7 +432,13 @@ body.light-theme .empty-state {
     width: 100%;
   }
 
+  /* No celular o mapa vem primeiro: é o que a pessoa quer ver ao abrir. */
   #map {
+    order: -1;
+    position: relative;
+    top: auto;
+    align-self: stretch;
+    height: auto;
     min-height: 60vh;
   }
 }
