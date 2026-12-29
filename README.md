@@ -5,6 +5,8 @@
 ![Vite](https://img.shields.io/badge/Vite-8-646cff)
 ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8)
 ![Testes](https://img.shields.io/badge/testes-229-brightgreen)
+
+**[▶ Abrir o app](https://taylorhdrescher.github.io/ev-route-charger/)** (funciona no celular e pode ser instalado na tela inicial)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
 
 App/site estilo Waze para carros elétricos: mapa, rota, cálculo de paradas por
