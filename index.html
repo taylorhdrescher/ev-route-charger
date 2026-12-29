@@ -26,14 +26,14 @@
     </noscript>
     <div id="app">
       <header class="topbar">
-        <div class="topbar-row">
-          <div>
-            <h1>EV Route Charger</h1>
-            <p class="subtitle">Mapa + Rota + Paradas + Alertas</p>
-          </div>
-          <button id="btn-theme" class="btn btn-secondary btn-icon" type="button" aria-label="Alternar tema" aria-pressed="false">Tema claro</button>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor" /></svg>
+          </span>
+          <h1>EV Route <span>Charger</span></h1>
         </div>
-        <p id="net-status" class="hint" role="status" aria-live="polite"></p>
+        <p id="net-status" class="net-status" role="status" aria-live="polite"></p>
+        <button id="btn-theme" class="btn btn-glass btn-icon" type="button" aria-label="Alternar tema" aria-pressed="false">Tema claro</button>
       </header>
       <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="sw-update" class="update-banner hidden" role="status" aria-live="polite">
@@ -41,438 +41,438 @@
         <button id="btn-reload-app" class="btn btn-secondary" type="button">Atualizar agora</button>
       </div>
       <main id="main-content" class="content" tabindex="-1">
-        <aside class="panel">
-          <section class="panel-section">
-            <h2>Localização</h2>
-            <button id="btn-locate" class="btn" type="button" aria-label="Ativar minha localização">Minha localização</button>
-            <p id="locate-status" class="hint" role="status" aria-live="polite">Localização ainda não ativada.</p>
-            <details id="shortcuts-help" class="shortcuts-help">
-              <summary>Atalhos de teclado</summary>
-              <ul>
-                <li><kbd>/</kbd> buscar postos</li>
-                <li><kbd>D</kbd> campo de destino</li>
-                <li><kbd>Esc</kbd> limpar rota</li>
-                <li><kbd>?</kbd> mostrar esta ajuda</li>
-              </ul>
-            </details>
-          </section>
+        <div id="map" aria-label="Mapa"></div>
 
-          <section class="panel-section">
-            <h2>Carro</h2>
+        <div class="map-controls" aria-label="Controles do mapa">
+          <button id="btn-locate" class="map-fab" type="button" aria-label="Ativar minha localização" title="Minha localização">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          </button>
+          <button id="btn-fit-route" class="map-fab" type="button" disabled aria-label="Centralizar o mapa na rota atual" title="Ver a rota inteira">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
 
-            <label for="car-select">Modelo</label>
-            <select id="car-select"></select>
+        <aside id="painel" class="panel" data-sheet="peek" aria-label="Planejador de viagem">
+          <button id="sheet-handle" class="sheet-handle" type="button" aria-label="Expandir o painel" aria-expanded="false"><span></span></button>
 
-            <div id="custom-autonomy-row" class="field-row-group hidden">
-              <div class="field-row">
-                <label for="custom-autonomy">Autonomia (km)</label>
-                <input id="custom-autonomy" type="number" min="50" max="1200" step="10" value="300" />
+          <section class="planner" aria-label="Origem e destino">
+            <div class="planner-fields">
+              <div class="planner-line" aria-hidden="true"><i class="dot dot-origin"></i><i class="dash"></i><i class="dot dot-dest"></i></div>
+              <div class="combo">
+                <label class="sr-only" for="route-origin">Origem</label>
+                <input id="route-origin" type="text" placeholder="Minha localização" autocomplete="off" spellcheck="false"
+                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-suggestions" />
+                <ul id="origin-suggestions" class="suggestions hidden" role="listbox" aria-label="Sugestões de origem"></ul>
               </div>
-              <div class="field-row">
-                <label for="custom-kwh">Bateria (kWh)</label>
-                <input id="custom-kwh" type="number" min="10" max="200" step="1" value="50" />
+              <div class="combo">
+                <label class="sr-only" for="route-dest">Destino</label>
+                <input id="route-dest" type="text" placeholder="Para onde vamos?" autocomplete="off" spellcheck="false"
+                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dest-suggestions" />
+                <ul id="dest-suggestions" class="suggestions hidden" role="listbox" aria-label="Sugestões de destino"></ul>
               </div>
+              <button id="btn-swap" class="btn-swap" type="button" aria-label="Inverter origem e destino" title="Inverter">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
             </div>
-
-            <div class="field-row">
-              <label for="battery">Bateria atual: <span id="battery-value">80%</span></label>
-              <input id="battery" type="range" min="5" max="100" step="5" value="80" />
+            <div class="planner-actions">
+              <button id="btn-route" class="btn btn-primary" type="button" aria-label="Traçar rota até o destino">Traçar rota</button>
+              <button id="btn-clear-route" class="btn btn-ghost" type="button" aria-label="Limpar rota">Limpar</button>
             </div>
-
-            <div class="btn-row">
-              <button class="btn btn-secondary battery-preset" type="button" data-battery="20">20%</button>
-              <button class="btn btn-secondary battery-preset" type="button" data-battery="50">50%</button>
-              <button class="btn btn-secondary battery-preset" type="button" data-battery="80">80%</button>
-              <button class="btn btn-secondary battery-preset" type="button" data-battery="100">100%</button>
-            </div>
-
-            <div class="field-row">
-              <label for="arrive-pct">Carga ao chegar no posto: <span id="arrive-value">10%</span></label>
-              <input id="arrive-pct" type="range" min="5" max="40" step="5" value="10" />
-            </div>
-
-            <div class="field-row">
-              <label for="depart-pct">Carga ao sair do posto: <span id="depart-value">80%</span></label>
-              <input id="depart-pct" type="range" min="50" max="100" step="5" value="80" />
-            </div>
-
-            <div class="field-row">
-              <label for="price-per-kwh">Tarifa de recarga (R$/kWh)</label>
-              <input id="price-per-kwh" type="number" min="0" max="10" step="0.05" value="1.20" />
-            </div>
-
-            <div class="field-row">
-              <label for="max-charge-kw">Potência máx. de recarga (kW, 0 = sem limite)</label>
-              <input id="max-charge-kw" type="number" min="0" max="350" step="10" value="0" />
-            </div>
-
-            <p id="car-info" class="hint" role="status" aria-live="polite"></p>
-
-            <label class="toggle-row">
-              <input id="toggle-range" type="checkbox" aria-label="Mostrar alcance no mapa" />
-              Mostrar alcance no mapa
-            </label>
-          </section>
-
-          <section class="panel-section">
-            <div class="section-head">
-              <h2>Postos</h2>
-              <span id="station-count" class="badge">0</span>
-            </div>
-            <button id="btn-stations" class="btn btn-secondary" type="button" aria-label="Buscar postos de recarga na área visível">Buscar postos nesta área</button>
-            <button id="btn-refresh-stations" class="btn btn-secondary" type="button" aria-label="Ignorar o cache e buscar postos novamente">Atualizar postos</button>
-            <button id="btn-clear-station-cache" class="btn btn-secondary" type="button" aria-label="Limpar o cache de postos">Limpar cache</button>
-            <button id="btn-clear-station-search" class="btn btn-secondary" type="button" aria-label="Limpar busca e filtros de postos">Limpar busca/filtros</button>
-
-            <div class="field-row">
-              <label for="station-power-filter">Potência mínima</label>
-              <select id="station-power-filter">
-                <option value="0">Qualquer</option>
-                <option value="50">≥ 50 kW (rápido)</option>
-                <option value="100">≥ 100 kW</option>
-                <option value="150">≥ 150 kW (ultrarrápido)</option>
-              </select>
-            </div>
-
-            <div class="field-row">
-              <label for="station-connector-filter">Conector</label>
-              <select id="station-connector-filter">
-                <option value="">Todos</option>
-                <option value="ccs">CCS</option>
-                <option value="chademo">CHAdeMO</option>
-                <option value="type2">Type 2</option>
-                <option value="tesla">Tesla</option>
-                <option value="ac">AC</option>
-              </select>
-            </div>
-
-            <div class="field-row">
-              <label for="station-search">Buscar por nome/operador</label>
-              <input id="station-search" type="search" placeholder="Ex.: Graal, Shell..." autocomplete="off" />
-            </div>
-
-            <div class="field-row">
-              <label for="station-sort">Ordenar por</label>
-              <select id="station-sort">
-                <option value="distance">Distância</option>
-                <option value="power">Potência</option>
-                <option value="name">Nome</option>
-                <option value="free">Grátis primeiro</option>
-              </select>
-            </div>
-
-            <label class="toggle-row">
-              <input id="station-onroute" type="checkbox" aria-label="Somente perto da rota até 2 km" />
-              Somente perto da rota (até 2 km)
-            </label>
-
-            <label class="toggle-row">
-              <input id="station-free" type="checkbox" aria-label="Somente recarga gratuita" />
-              Somente recarga gratuita
-            </label>
-
-            <label class="toggle-row">
-              <input id="station-24h" type="checkbox" aria-label="Somente abertos 24h" />
-              Somente abertos 24h
-            </label>
-
-            <p id="stations-status" class="hint" role="status" aria-live="polite">Clique para carregar postos próximos ao mapa.</p>
-            <ul id="station-list" class="station-list"></ul>
-            <div class="legend">
-              <span class="legend-item"><span class="dot dot-fast"></span> ≥50 kW</span>
-              <span class="legend-item"><span class="dot dot-normal"></span> &lt;50 kW</span>
-              <span class="legend-item"><span class="dot dot-unknown"></span> Outro</span>
-            </div>
-          </section>
-
-          <section class="panel-section">
-            <div class="section-head">
-              <h2>Rota</h2>
-            </div>
-
-            <label for="route-dest">Destino</label>
-            <input
-              id="route-dest"
-              type="text"
-              placeholder="Endereço, cidade ou -23.55, -46.63"
-              autocomplete="off"
-            />
-
-            <div class="btn-row">
-              <button id="btn-route" class="btn" type="button" aria-label="Traçar rota até o destino">Traçar rota</button>
-              <button id="btn-clear-route" class="btn btn-secondary" type="button" aria-label="Limpar rota">Limpar</button>
-            </div>
-
             <div id="recent-routes" class="chips hidden" aria-label="Rotas recentes"></div>
-
-            <p id="route-status" class="hint" role="status" aria-live="polite" tabindex="-1">Origem: sua localização (ou centro do mapa).</p>
-
-            <div id="route-summary" class="summary hidden">
-              <div class="summary-row">
-                <span>Distância</span>
-                <strong id="sum-distance">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Tempo de rota</span>
-                <strong id="sum-duration">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Tempo total</span>
-                <strong id="sum-total-time">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Paradas de recarga</span>
-                <strong id="sum-stops">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Maior trecho</span>
-                <strong id="sum-leg">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Consumo estimado</span>
-                <strong id="sum-consumption">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Energia total</span>
-                <strong id="sum-energy">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Recarga total</span>
-                <strong id="sum-charge-energy">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Desvio total</span>
-                <strong id="sum-detour">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Bateria na chegada</span>
-                <strong id="sum-arrival">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Custo de recarga</span>
-                <strong id="sum-cost">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Custo total</span>
-                <strong id="sum-total-cost">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Chegada prevista</span>
-                <strong id="sum-eta">—</strong>
-              </div>
-            </div>
-
-            <button id="btn-share" class="btn btn-secondary" type="button" disabled aria-label="Copiar link da rota atual">Compartilhar rota</button>
-            <button id="btn-copy-summary" class="btn btn-secondary" type="button" disabled aria-label="Copiar resumo da rota atual">Copiar resumo</button>
-            <button id="btn-fit-route" class="btn btn-secondary" type="button" disabled aria-label="Centralizar o mapa na rota atual">Centralizar rota</button>
-
-            <button id="btn-trip" class="btn btn-secondary" type="button" disabled aria-label="Iniciar ou encerrar acompanhamento da viagem">Iniciar viagem</button>
-            <button id="btn-simulate" class="btn btn-secondary" type="button" disabled aria-label="Simular viagem ao longo da rota">Simular viagem</button>
-            <button id="btn-pause-sim" class="btn btn-secondary hidden" type="button" aria-label="Pausar ou retomar a simulação">Pausar simulação</button>
-
-            <div class="field-row">
-              <label for="sim-speed">Velocidade da simulação</label>
-              <select id="sim-speed">
-                <option value="1">1x</option>
-                <option value="2">2x</option>
-                <option value="4">4x</option>
-              </select>
-            </div>
-
-            <label class="toggle-row">
-              <input id="follow-trip" type="checkbox" aria-label="Acompanhar viagem no mapa" />
-              Seguir a posição no mapa
-            </label>
-
-            <p id="trip-status" class="hint" role="status" aria-live="polite"></p>
-            <p class="hint">Atalhos: / busca postos · D destino · Esc limpa rota</p>
-
-            <div id="trip-box" class="trip-box hidden">
-              <div class="progress">
-                <div id="progress-fill" class="progress-fill"></div>
-              </div>
-              <div class="summary-row">
-                <span>Percurso</span>
-                <strong id="trip-progress">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Faltam</span>
-                <strong id="trip-remaining">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Próxima parada</span>
-                <strong id="trip-next-stop">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Chegada Ã  próxima parada</span>
-                <strong id="trip-next-eta">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Velocidade média</span>
-                <strong id="trip-speed">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Bateria estimada</span>
-                <strong id="trip-battery">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Consumo</span>
-                <strong id="trip-consumption">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Recarga restante</span>
-                <strong id="trip-charge-min">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Recarga Ã  frente</span>
-                <strong id="trip-charge-cost">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Custo estimado</span>
-                <strong id="trip-total-cost">—</strong>
-              </div>
-              <div class="summary-row">
-                <span>Chegada (ao vivo)</span>
-                <strong id="trip-eta">—</strong>
-              </div>
-            </div>
+            <p id="route-status" class="hint route-status" role="status" aria-live="polite" tabindex="-1">Sem origem, saímos da sua localização (ou do centro do mapa).</p>
           </section>
 
-          <section class="panel-section">
-            <div class="section-head">
-              <h2>Favoritos</h2>
-              <span id="fav-count" class="badge">0</span>
-            </div>
-            <button id="btn-save-route" class="btn btn-secondary" type="button" disabled aria-label="Salvar destino atual nos favoritos">Salvar destino atual</button>
-            <p id="fav-status" class="hint" role="status" aria-live="polite">Trace uma rota e salve o destino.</p>
-            <ul id="fav-list" class="station-list"></ul>
-          </section>
+          <nav class="tabs" role="tablist" aria-label="Seções do painel">
+            <button class="tab" role="tab" type="button" id="tab-viagem" aria-controls="aba-viagem" aria-selected="true">Viagem</button>
+            <button class="tab" role="tab" type="button" id="tab-postos" aria-controls="aba-postos" aria-selected="false" tabindex="-1">Postos <span id="station-count" class="badge">0</span></button>
+            <button class="tab" role="tab" type="button" id="tab-carro" aria-controls="aba-carro" aria-selected="false" tabindex="-1">Carro</button>
+            <button class="tab" role="tab" type="button" id="tab-alertas" aria-controls="aba-alertas" aria-selected="false" tabindex="-1">Alertas</button>
+            <button class="tab" role="tab" type="button" id="tab-mais" aria-controls="aba-mais" aria-selected="false" tabindex="-1">Mais</button>
+          </nav>
 
-          <section class="panel-section">
-            <div class="section-head">
-              <h2>Paradas</h2>
-              <span id="stop-count" class="badge badge-stop">0</span>
-            </div>
-            <p id="stops-status" class="hint" role="status" aria-live="polite">Aparece depois que você traçar uma rota.</p>
-            <ul id="stops-list" class="station-list"></ul>
-          </section>
+          <div class="tab-panels">
+            <section id="aba-viagem" class="tab-panel" role="tabpanel" aria-labelledby="tab-viagem">
+              <div id="trip-empty" class="trip-empty">
+                <div class="trip-empty-art" aria-hidden="true">
+                  <svg viewBox="0 0 120 64" width="120" height="64"><path d="M6 52 C 30 52, 34 14, 60 14 S 92 44, 114 18" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round" /><circle cx="6" cy="52" r="5" fill="currentColor" /><circle cx="60" cy="14" r="9" class="art-stop" /><path d="M61 8 55 15h4l-1 6 6-7h-4z" class="art-bolt" /><circle cx="114" cy="18" r="5" fill="currentColor" /></svg>
+                </div>
+                <h2>Para onde vamos?</h2>
+                <p>Digite o destino. O app calcula onde parar para carregar, quanto tempo leva e com quanta bateria você chega.</p>
+              </div>
 
-          <section class="panel-section">
-            <div class="section-head">
-              <h2>Alertas</h2>
-            </div>
-            <p class="hint">Reporte o que vê na estrada</p>
+              <div id="route-summary" class="summary hidden">
+                <div class="hero-stats">
+                  <div class="hero-stat"><span>Distância</span><strong id="sum-distance">—</strong></div>
+                  <div class="hero-stat"><span>Tempo total</span><strong id="sum-total-time">—</strong></div>
+                  <div class="hero-stat"><span>Chega com</span><strong id="sum-arrival">—</strong></div>
+                  <div class="hero-stat"><span>Custo total</span><strong id="sum-total-cost">—</strong></div>
+                </div>
 
-            <div class="field-row">
-              <label for="alert-type-filter">Mostrar tipo</label>
-              <select id="alert-type-filter">
-                <option value="">Todos</option>
-                <option value="pardal">Pardal</option>
-                <option value="policia">Polícia</option>
-                <option value="acidente">Acidente</option>
-                <option value="radar">Radar</option>
-                <option value="fiscalizacao">Fiscalização</option>
-                <option value="alagamento">Alagamento</option>
-                <option value="obras">Obras</option>
-                <option value="buraco">Buraco</option>
-              </select>
-            </div>
+                <figure class="battery-card">
+                  <figcaption>
+                    <span>Bateria ao longo da viagem</span>
+                    <span id="battery-chart-note" class="battery-note"></span>
+                  </figcaption>
+                  <div id="battery-chart" class="battery-chart" role="img" aria-label="Gráfico da bateria ao longo da viagem"></div>
+                </figure>
 
-            <div class="field-row">
-              <label for="alert-sort">Ordenar por</label>
-              <select id="alert-sort">
-                <option value="priority">Prioridade</option>
-                <option value="recent">Mais recentes</option>
-                <option value="distance">Mais perto de mim</option>
-              </select>
-            </div>
+                <div class="trip-actions">
+                  <button id="btn-trip" class="btn btn-primary" type="button" disabled aria-label="Iniciar ou encerrar acompanhamento da viagem">Iniciar viagem</button>
+                  <button id="btn-simulate" class="btn btn-secondary" type="button" disabled aria-label="Simular viagem ao longo da rota">Simular viagem</button>
+                  <button id="btn-pause-sim" class="btn btn-secondary hidden" type="button" aria-label="Pausar ou retomar a simulação">Pausar simulação</button>
+                </div>
+                <p id="trip-status" class="hint" role="status" aria-live="polite"></p>
+                <div id="trip-box" class="trip-box hidden">
+                  <div class="progress">
+                    <div id="progress-fill" class="progress-fill"></div>
+                  </div>
+                  <div class="summary-row">
+                    <span>Percurso</span>
+                    <strong id="trip-progress">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Faltam</span>
+                    <strong id="trip-remaining">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Próxima parada</span>
+                    <strong id="trip-next-stop">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Chegada à próxima parada</span>
+                    <strong id="trip-next-eta">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Velocidade média</span>
+                    <strong id="trip-speed">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Bateria estimada</span>
+                    <strong id="trip-battery">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Consumo</span>
+                    <strong id="trip-consumption">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Recarga restante</span>
+                    <strong id="trip-charge-min">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Recarga à frente</span>
+                    <strong id="trip-charge-cost">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Custo estimado</span>
+                    <strong id="trip-total-cost">—</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>Chegada (ao vivo)</span>
+                    <strong id="trip-eta">—</strong>
+                  </div>
+                </div>
 
-            <div class="field-row">
-              <label for="alert-radius">Raio de aviso: <span id="alert-radius-value">2 km</span></label>
-              <input id="alert-radius" type="range" min="1" max="10" step="1" value="2" />
-            </div>
+                <div class="section-head">
+                  <h3>Linha do tempo</h3>
+                  <span id="stop-count" class="badge badge-stop">0</span>
+                </div>
+                <p id="stops-status" class="hint" role="status" aria-live="polite">Aparece depois que você traçar uma rota.</p>
+                <ol id="stops-list" class="timeline"></ol>
 
-            <label class="toggle-row">
-              <input id="voice-alerts" type="checkbox" aria-label="Avisos por voz" />
-              <span>Avisar por voz</span>
-            </label>
+                <details class="details-card">
+                  <summary>Mais detalhes da rota</summary>
+                  <div class="summary-row"><span>Tempo dirigindo</span><strong id="sum-duration">—</strong></div>
+                  <div class="summary-row"><span>Paradas de recarga</span><strong id="sum-stops">—</strong></div>
+                  <div class="summary-row"><span>Maior trecho</span><strong id="sum-leg">—</strong></div>
+                  <div class="summary-row"><span>Consumo estimado</span><strong id="sum-consumption">—</strong></div>
+                  <div class="summary-row"><span>Energia total</span><strong id="sum-energy">—</strong></div>
+                  <div class="summary-row"><span>Recarga total</span><strong id="sum-charge-energy">—</strong></div>
+                  <div class="summary-row"><span>Desvio total</span><strong id="sum-detour">—</strong></div>
+                  <div class="summary-row"><span>Custo de recarga</span><strong id="sum-cost">—</strong></div>
+                  <div class="summary-row"><span>Chegada prevista</span><strong id="sum-eta">—</strong></div>
+                </details>
 
-            <label class="toggle-row">
-              <input id="beep-alerts" type="checkbox" aria-label="Avisos por beep" />
-              <span>Bipe ao se aproximar</span>
-            </label>
+                <div class="field-grid">
+                  <div class="field-row">
+                    <label for="sim-speed">Velocidade da simulação</label>
+                    <select id="sim-speed">
+                      <option value="1">1x</option>
+                      <option value="2">2x</option>
+                      <option value="4">4x</option>
+                    </select>
+                  </div>
+                  <label class="toggle-row">
+                    <input id="follow-trip" type="checkbox" aria-label="Acompanhar viagem no mapa" />
+                    Seguir a posição no mapa
+                  </label>
+                </div>
 
-            <button id="btn-test-voice" class="btn btn-secondary" type="button" aria-label="Testar aviso por voz">Testar voz</button>
+                <div class="btn-grid">
+                  <button id="btn-save-route" class="btn btn-secondary" type="button" disabled aria-label="Salvar destino atual nos favoritos">Salvar destino</button>
+                  <button id="btn-share" class="btn btn-secondary" type="button" disabled aria-label="Copiar link da rota atual">Compartilhar</button>
+                  <button id="btn-copy-summary" class="btn btn-secondary" type="button" disabled aria-label="Copiar resumo da rota atual">Copiar resumo</button>
+                </div>
+              </div>
+            </section>
 
-            <div class="alert-grid">
-              <button id="alert-pardal" class="alert-btn alert-pardal" type="button" title="Reportar pardal" aria-label="Reportar pardal">
-                Pardal
-              </button>
-              <button id="alert-policia" class="alert-btn alert-policia" type="button" title="Reportar polícia" aria-label="Reportar polícia">
-                Polícia
-              </button>
-              <button id="alert-acidente" class="alert-btn alert-acidente" type="button" title="Reportar acidente" aria-label="Reportar acidente">
-                Acidente
-              </button>
-              <button id="alert-radar" class="alert-btn alert-radar" type="button" title="Reportar radar" aria-label="Reportar radar">
-                Radar
-              </button>
-              <button id="alert-fiscalizacao" class="alert-btn alert-fiscalizacao" type="button" title="Reportar fiscalização" aria-label="Reportar fiscalização">
-                Fiscalização
-              </button>
-              <button id="alert-alagamento" class="alert-btn alert-alagamento" type="button" title="Reportar alagamento" aria-label="Reportar alagamento">
-                Alagamento
-              </button>
-              <button id="alert-obras" class="alert-btn alert-obras" type="button" title="Reportar obras" aria-label="Reportar obras">
-                Obras
-              </button>
-              <button id="alert-buraco" class="alert-btn alert-buraco" type="button" title="Reportar buraco" aria-label="Reportar buraco">
-                Buraco
-              </button>
-            </div>
+            <section id="aba-postos" class="tab-panel" role="tabpanel" aria-labelledby="tab-postos" hidden>
+              <button id="btn-stations" class="btn btn-secondary" type="button" aria-label="Buscar postos de recarga na área visível">Buscar postos nesta área</button>
+              <button id="btn-refresh-stations" class="btn btn-secondary" type="button" aria-label="Ignorar o cache e buscar postos novamente">Atualizar postos</button>
+              <button id="btn-clear-station-cache" class="btn btn-secondary" type="button" aria-label="Limpar o cache de postos">Limpar cache</button>
+              <button id="btn-clear-station-search" class="btn btn-secondary" type="button" aria-label="Limpar busca e filtros de postos">Limpar busca/filtros</button>
 
-            <div class="btn-row">
-              <button id="btn-clear-alerts" class="btn btn-secondary" type="button" aria-label="Limpar todos os alertas">
-                Limpar alertas
-              </button>
-              <button id="btn-refresh-alerts" class="btn btn-secondary" type="button" aria-label="Atualizar alertas">
-                Atualizar
-              </button>
-              <button id="btn-mute-alerts" class="btn btn-secondary" type="button" aria-pressed="false" aria-label="Silenciar alertas por 15 minutos">
-                Silenciar 15 min
-              </button>
-            </div>
+              <div class="field-row">
+                <label for="station-power-filter">Potência mínima</label>
+                <select id="station-power-filter">
+                  <option value="0">Qualquer</option>
+                  <option value="50">≥ 50 kW (rápido)</option>
+                  <option value="100">≥ 100 kW</option>
+                  <option value="150">≥ 150 kW (ultrarrápido)</option>
+                </select>
+              </div>
 
-            <p id="alerts-status" class="hint" role="status" aria-live="polite">Sem alertas ativos.</p>
-            <ul id="alerts-list" class="station-list"></ul>
-          </section>
+              <div class="field-row">
+                <label for="station-connector-filter">Conector</label>
+                <select id="station-connector-filter">
+                  <option value="">Todos</option>
+                  <option value="ccs">CCS</option>
+                  <option value="chademo">CHAdeMO</option>
+                  <option value="type2">Type 2</option>
+                  <option value="tesla">Tesla</option>
+                  <option value="ac">AC</option>
+                </select>
+              </div>
 
-          <section class="panel-section">
-            <div class="section-head">
-              <h2>Viagens concluídas</h2>
-              <span id="history-count" class="badge">0</span>
-            </div>
-            <p id="history-status" class="hint" role="status" aria-live="polite">Nenhuma viagem concluída ainda.</p>
-            <ul id="trip-history" class="station-list"></ul>
-            <button id="btn-clear-history" class="btn btn-secondary" type="button" aria-label="Limpar histórico de viagens">Limpar histórico</button>
-          </section>
+              <div class="field-row">
+                <label for="station-search">Buscar por nome/operador</label>
+                <input id="station-search" type="search" placeholder="Ex.: Graal, Shell..." autocomplete="off" />
+              </div>
 
-          <section class="panel-section">
-            <div class="section-head">
-              <h2>Dados</h2>
-            </div>
-            <p class="hint">Backup de preferências, favoritos, alertas, rotas e histórico.</p>
-            <div class="btn-row">
-              <button id="btn-export" class="btn btn-secondary" type="button" aria-label="Exportar dados">Exportar</button>
-              <button id="btn-import" class="btn btn-secondary" type="button" aria-label="Importar dados">Importar</button>
-            </div>
-            <button id="btn-install" class="btn btn-secondary hidden" type="button" aria-label="Instalar o app na tela inicial">Instalar app</button>
-            <button id="btn-reset" class="btn btn-secondary" type="button" aria-label="Apagar todos os dados salvos">Apagar todos os dados</button>
-            <input id="import-file" type="file" accept="application/json" class="hidden" aria-label="Arquivo de backup para importar" />
-            <p id="data-status" class="hint" role="status" aria-live="polite">Nenhum backup importado.</p>
-          </section>
+              <div class="field-row">
+                <label for="station-sort">Ordenar por</label>
+                <select id="station-sort">
+                  <option value="distance">Distância</option>
+                  <option value="power">Potência</option>
+                  <option value="name">Nome</option>
+                  <option value="free">Grátis primeiro</option>
+                </select>
+              </div>
+
+              <label class="toggle-row">
+                <input id="station-onroute" type="checkbox" aria-label="Somente perto da rota até 2 km" />
+                Somente perto da rota (até 2 km)
+              </label>
+
+              <label class="toggle-row">
+                <input id="station-free" type="checkbox" aria-label="Somente recarga gratuita" />
+                Somente recarga gratuita
+              </label>
+
+              <label class="toggle-row">
+                <input id="station-24h" type="checkbox" aria-label="Somente abertos 24h" />
+                Somente abertos 24h
+              </label>
+
+              <p id="stations-status" class="hint" role="status" aria-live="polite">Clique para carregar postos próximos ao mapa.</p>
+              <ul id="station-list" class="station-list"></ul>
+              <div class="legend">
+                <span class="legend-item"><span class="dot dot-fast"></span> ≥50 kW</span>
+                <span class="legend-item"><span class="dot dot-normal"></span> &lt;50 kW</span>
+                <span class="legend-item"><span class="dot dot-unknown"></span> Outro</span>
+              </div>
+            </section>
+
+            <section id="aba-carro" class="tab-panel" role="tabpanel" aria-labelledby="tab-carro" hidden>
+              <label for="car-select">Modelo</label>
+              <select id="car-select"></select>
+
+              <div id="custom-autonomy-row" class="field-row-group hidden">
+                <div class="field-row">
+                  <label for="custom-autonomy">Autonomia (km)</label>
+                  <input id="custom-autonomy" type="number" min="50" max="1200" step="10" value="300" />
+                </div>
+                <div class="field-row">
+                  <label for="custom-kwh">Bateria (kWh)</label>
+                  <input id="custom-kwh" type="number" min="10" max="200" step="1" value="50" />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <label for="battery">Bateria atual: <span id="battery-value">80%</span></label>
+                <input id="battery" type="range" min="5" max="100" step="5" value="80" />
+              </div>
+
+              <div class="btn-row">
+                <button class="btn btn-secondary battery-preset" type="button" data-battery="20">20%</button>
+                <button class="btn btn-secondary battery-preset" type="button" data-battery="50">50%</button>
+                <button class="btn btn-secondary battery-preset" type="button" data-battery="80">80%</button>
+                <button class="btn btn-secondary battery-preset" type="button" data-battery="100">100%</button>
+              </div>
+
+              <div class="field-row">
+                <label for="arrive-pct">Carga ao chegar no posto: <span id="arrive-value">10%</span></label>
+                <input id="arrive-pct" type="range" min="5" max="40" step="5" value="10" />
+              </div>
+
+              <div class="field-row">
+                <label for="depart-pct">Carga ao sair do posto: <span id="depart-value">80%</span></label>
+                <input id="depart-pct" type="range" min="50" max="100" step="5" value="80" />
+              </div>
+
+              <div class="field-row">
+                <label for="price-per-kwh">Tarifa de recarga (R$/kWh)</label>
+                <input id="price-per-kwh" type="number" min="0" max="10" step="0.05" value="1.20" />
+              </div>
+
+              <div class="field-row">
+                <label for="max-charge-kw">Potência máx. de recarga (kW, 0 = sem limite)</label>
+                <input id="max-charge-kw" type="number" min="0" max="350" step="10" value="0" />
+              </div>
+
+              <p id="car-info" class="hint" role="status" aria-live="polite"></p>
+
+              <label class="toggle-row">
+                <input id="toggle-range" type="checkbox" aria-label="Mostrar alcance no mapa" />
+                Mostrar alcance no mapa
+              </label>
+            </section>
+
+            <section id="aba-alertas" class="tab-panel" role="tabpanel" aria-labelledby="tab-alertas" hidden>
+              <p class="hint">Reporte o que vê na estrada. Os alertas aparecem no mapa e avisam quando você se aproxima.</p>
+              <div class="field-row">
+                <label for="alert-type-filter">Mostrar tipo</label>
+                <select id="alert-type-filter">
+                  <option value="">Todos</option>
+                  <option value="pardal">Pardal</option>
+                  <option value="policia">Polícia</option>
+                  <option value="acidente">Acidente</option>
+                  <option value="radar">Radar</option>
+                  <option value="fiscalizacao">Fiscalização</option>
+                  <option value="alagamento">Alagamento</option>
+                  <option value="obras">Obras</option>
+                  <option value="buraco">Buraco</option>
+                </select>
+              </div>
+
+              <div class="field-row">
+                <label for="alert-sort">Ordenar por</label>
+                <select id="alert-sort">
+                  <option value="priority">Prioridade</option>
+                  <option value="recent">Mais recentes</option>
+                  <option value="distance">Mais perto de mim</option>
+                </select>
+              </div>
+
+              <div class="field-row">
+                <label for="alert-radius">Raio de aviso: <span id="alert-radius-value">2 km</span></label>
+                <input id="alert-radius" type="range" min="1" max="10" step="1" value="2" />
+              </div>
+
+              <label class="toggle-row">
+                <input id="voice-alerts" type="checkbox" aria-label="Avisos por voz" />
+                <span>Avisar por voz</span>
+              </label>
+
+              <label class="toggle-row">
+                <input id="beep-alerts" type="checkbox" aria-label="Avisos por beep" />
+                <span>Bipe ao se aproximar</span>
+              </label>
+
+              <button id="btn-test-voice" class="btn btn-secondary" type="button" aria-label="Testar aviso por voz">Testar voz</button>
+
+              <div class="alert-grid">
+                <button id="alert-pardal" class="alert-btn alert-pardal" type="button" title="Reportar pardal" aria-label="Reportar pardal">
+                  Pardal
+                </button>
+                <button id="alert-policia" class="alert-btn alert-policia" type="button" title="Reportar polícia" aria-label="Reportar polícia">
+                  Polícia
+                </button>
+                <button id="alert-acidente" class="alert-btn alert-acidente" type="button" title="Reportar acidente" aria-label="Reportar acidente">
+                  Acidente
+                </button>
+                <button id="alert-radar" class="alert-btn alert-radar" type="button" title="Reportar radar" aria-label="Reportar radar">
+                  Radar
+                </button>
+                <button id="alert-fiscalizacao" class="alert-btn alert-fiscalizacao" type="button" title="Reportar fiscalização" aria-label="Reportar fiscalização">
+                  Fiscalização
+                </button>
+                <button id="alert-alagamento" class="alert-btn alert-alagamento" type="button" title="Reportar alagamento" aria-label="Reportar alagamento">
+                  Alagamento
+                </button>
+                <button id="alert-obras" class="alert-btn alert-obras" type="button" title="Reportar obras" aria-label="Reportar obras">
+                  Obras
+                </button>
+                <button id="alert-buraco" class="alert-btn alert-buraco" type="button" title="Reportar buraco" aria-label="Reportar buraco">
+                  Buraco
+                </button>
+              </div>
+
+              <div class="btn-row">
+                <button id="btn-clear-alerts" class="btn btn-secondary" type="button" aria-label="Limpar todos os alertas">
+                  Limpar alertas
+                </button>
+                <button id="btn-refresh-alerts" class="btn btn-secondary" type="button" aria-label="Atualizar alertas">
+                  Atualizar
+                </button>
+                <button id="btn-mute-alerts" class="btn btn-secondary" type="button" aria-pressed="false" aria-label="Silenciar alertas por 15 minutos">
+                  Silenciar 15 min
+                </button>
+              </div>
+
+              <p id="alerts-status" class="hint" role="status" aria-live="polite">Sem alertas ativos.</p>
+              <ul id="alerts-list" class="station-list"></ul>
+            </section>
+
+            <section id="aba-mais" class="tab-panel" role="tabpanel" aria-labelledby="tab-mais" hidden>
+              <div class="card-block">
+                <h3>Localização</h3>
+                <p id="locate-status" class="hint" role="status" aria-live="polite">Localização ainda não ativada.</p>
+              </div>
+
+              <div class="card-block">
+                <div class="section-head">
+                  <h3>Favoritos</h3>
+                  <span id="fav-count" class="badge">0</span>
+                </div>
+                <p id="fav-status" class="hint" role="status" aria-live="polite">Trace uma rota e salve o destino.</p>
+                <ul id="fav-list" class="station-list"></ul>
+              </div>
+
+              <div class="card-block">
+                <div class="section-head">
+                  <h3>Viagens concluídas</h3>
+                  <span id="history-count" class="badge">0</span>
+                </div>
+                <p id="history-status" class="hint" role="status" aria-live="polite">Nenhuma viagem concluída ainda.</p>
+                <ul id="trip-history" class="station-list"></ul>
+                <button id="btn-clear-history" class="btn btn-secondary" type="button" aria-label="Limpar histórico de viagens">Limpar histórico</button>
+              </div>
+
+              <div class="card-block">
+                <h3>Dados</h3>
+                <p class="hint">Backup de preferências, favoritos, alertas, rotas e histórico.</p>
+                <div class="btn-row">
+                  <button id="btn-export" class="btn btn-secondary" type="button" aria-label="Exportar dados">Exportar</button>
+                  <button id="btn-import" class="btn btn-secondary" type="button" aria-label="Importar dados">Importar</button>
+                </div>
+                <button id="btn-install" class="btn btn-secondary hidden" type="button" aria-label="Instalar o app na tela inicial">Instalar app</button>
+                <button id="btn-reset" class="btn btn-danger" type="button" aria-label="Apagar todos os dados salvos">Apagar todos os dados</button>
+                <input id="import-file" type="file" accept="application/json" class="hidden" aria-label="Arquivo de backup para importar" />
+                <p id="data-status" class="hint" role="status" aria-live="polite">Nenhum backup importado.</p>
+              </div>
+
+              <details id="shortcuts-help" class="details-card shortcuts-help">
+                <summary>Atalhos de teclado</summary>
+                <ul>
+                  <li><kbd>D</kbd> campo de destino</li>
+                  <li><kbd>/</kbd> buscar postos</li>
+                  <li><kbd>Esc</kbd> limpar rota</li>
+                  <li><kbd>?</kbd> mostrar esta ajuda</li>
+                </ul>
+              </details>
+            </section>
+          </div>
         </aside>
-        <div id="map"></div>
       </main>
     </div>
     <script type="module" src="./js/main.js"></script>

@@ -3,6 +3,7 @@ import "leaflet/dist/leaflet.css";
 import { ALERT_COLORS } from "./alerts.js";
 import { escapeHtml, isValidLatLng, sanitizeMapView } from "./utils.js";
 import { readJson, writeJson } from "./storage.js";
+import { mapPadding } from "./ui.js";
 
 let map = null;
 
@@ -26,6 +27,7 @@ export function initMap(containerId = "map") {
     center: saved ? [saved.lat, saved.lng] : [-23.5505, -46.6333],
     zoom: saved ? saved.zoom : 12,
     zoomControl: true,
+    zoomSnap: 0.5,
   });
 
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -52,7 +54,8 @@ export function fitBoundsToCoords(coords) {
     .map((c) => (Array.isArray(c) ? [c[0], c[1]] : [c.lat, c.lng]))
     .filter(([lat, lng]) => isValidLatLng(lat, lng));
   if (latlngs.length < 2) return false;
-  map.fitBounds(L.latLngBounds(latlngs), { padding: [24, 24] });
+  const { topLeft, bottomRight } = mapPadding();
+  map.fitBounds(L.latLngBounds(latlngs), { paddingTopLeft: topLeft, paddingBottomRight: bottomRight });
   return true;
 }
 

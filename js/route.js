@@ -80,18 +80,26 @@ export function traceRoute(origin, destination, { onFound, onError, via = [] } =
     routeWhileDragging: false,
     addWaypoints: false,
     draggableWaypoints: false,
-    fitSelectedRoutes: true,
+    // Quem enquadra a rota é o app (descontando o espaço do painel).
+    fitSelectedRoutes: false,
     showAlternatives: false,
     autoRoute: true,
     geocoder: null,
     createMarker: () => null,
     router: L.Routing.osrmv1({ suppressDemoServerWarning: true, language: "pt-BR" }),
     lineOptions: {
-      styles: [{ color: "#3b82f6", weight: 7, opacity: 0.9 }],
+      styles: [
+        { color: "#04221a", weight: 11, opacity: 0.35 },
+        { color: "#34d399", weight: 6, opacity: 0.95 },
+      ],
       extendToWaypoints: true,
       missingRouteTolerance: 10,
     },
   }).addTo(map);
+
+  // As instruções curva a curva começam recolhidas para não cobrir o mapa;
+  // o ícone no canto abre a lista.
+  control.hide();
 
   control.on("routesfound", (e) => {
     const route = e && Array.isArray(e.routes) ? e.routes[0] : null;

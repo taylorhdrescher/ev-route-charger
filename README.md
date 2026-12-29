@@ -4,7 +4,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES%20modules-f7df1e)
 ![Vite](https://img.shields.io/badge/Vite-8-646cff)
 ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8)
-![Testes](https://img.shields.io/badge/testes-217-brightgreen)
+![Testes](https://img.shields.io/badge/testes-229-brightgreen)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
 
 App/site estilo Waze para carros elétricos: mapa, rota, cálculo de paradas por
@@ -12,9 +12,21 @@ autonomia, ETA, tempo de viagem + recarga e alertas (pardal, polícia, etc).
 
 Projeto desenvolvido didaticamente, uma microetapa por vez.
 
-![Rota de São Paulo a Campinas com distância, tempo, consumo e bateria na chegada](docs/rota.png)
+![Mapa em tela cheia com a rota, o painel da viagem e o gráfico da bateria](docs/painel.jpg)
+
+| No celular |  |
+| --- | --- |
+| ![Gaveta da viagem no celular com o gráfico da bateria e a linha do tempo](docs/celular.jpg) | **Visual de app de mapa:** mapa em tela cheia, tema escuro também nos mapas, painel em abas (Viagem, Postos, Carro, Alertas, Mais) e, no celular, uma gaveta que sobe de baixo com três alturas (arrastar ou tocar na alça). |
 
 **Destaques**
+
+- Origem e destino com **sugestões enquanto digita** (teclado: setas e Enter),
+  rotas recentes, "Minha localização" e botão para **inverter** a viagem.
+- **Gráfico da bateria ao longo da viagem**: mostra quanto de carga sobra em
+  cada km, as paradas, a linha de reserva e onde a bateria acabaria se faltar
+  parada. Passe o dedo/mouse para ver a carga em qualquer ponto.
+- **Linha do tempo da viagem**: saída, cada parada (com que % você chega, tempo
+  e custo de recarga, potência, conector) e a chegada.
 
 - Plano de paradas de recarga calculado pela autonomia do carro, com a rota
   refeita passando pelos postos. Quando não há carregador perto do ponto
@@ -23,7 +35,7 @@ Projeto desenvolvido didaticamente, uma microetapa por vez.
 - Postos de recarga reais do OpenStreetMap, com filtros, busca e cache.
 - Acompanhamento da viagem por GPS ou simulação, com aviso de bateria baixa.
 - Funciona offline como app instalável (PWA).
-- 217 testes automatizados rodando no CI (Node 22 e 24) a cada push.
+- 229 testes automatizados rodando no CI (Node 22 e 24) a cada push.
 - Segurança: todo texto vindo de serviços externos passa por `escapeHtml`
   antes de entrar na página (proteção contra XSS), e os dados salvos são
   validados ao carregar.
@@ -91,7 +103,7 @@ Projeto desenvolvido didaticamente, uma microetapa por vez.
 ## Stack
 
 HTML, CSS e JavaScript (ES modules) + [Vite](https://vitejs.dev/). Sem
-framework de UI. Testes com `node --test` (217 testes de lógica, dados e
+framework de UI. Testes com `node --test` (229 testes de lógica, dados e
 markup).
 
 ## Como rodar
@@ -125,19 +137,23 @@ caminhos relativos (`base: "./"`), então o app funciona na raiz ou em subpasta.
 ## Estrutura
 
 ```
-index.html            # painel lateral + contêiner do mapa
-css/style.css         # tema escuro e componentes
+index.html            # mapa em tela cheia + painel em abas (gaveta no celular)
+css/style.css         # temas escuro/claro, painel flutuante e gaveta
 js/main.js            # orquestração da UI, rota, viagem e persistência
 js/map.js             # inicialização do Leaflet e camadas
 js/stations.js        # Overpass, filtros, busca e cache de postos
 js/route.js           # rota (LRM/OSRM), carregado sob demanda
-js/geocode.js         # Nominatim com timeout e fallback de coordenadas
+js/geocode.js         # Nominatim (busca) e Photon (sugestões ao digitar)
+js/autocomplete.js    # campo com sugestões acessível (combobox)
+js/journey.js         # perfil da bateria ao longo da viagem
+js/batteryChart.js    # gráfico da bateria em SVG puro
+js/ui.js              # abas, gaveta do celular e enquadramento do mapa
 js/routeInfo.js       # popup seguro de paradas da rota
 js/geo.js             # índice da rota, projeção, plano de paradas, trechos
 js/plan.js            # próximas paradas, ETA, estatísticas e avisos do plano
 js/trip.js            # GPS, progresso/desvio e simulação de viagem
 js/tripMath.js        # matemática de simulação, velocidade e GPS parado
-js/car.js             # carros, preferências, validação e alcance útil
+js/car.js             # carros, preferências, alcance total e alcance para planejar
 js/storage.js         # leitura/escrita segura no localStorage
 js/theme.js           # tema claro/escuro/automático persistido em JSON
 js/alerts.js          # alertas comunitários, prioridade, voz e expiração
@@ -172,10 +188,15 @@ Use **Exportar/Importar** na seção Dados para backup e **Apagar todos os
 dados** para limpar tudo. A localização só é usada no cliente para centralizar
 o mapa, calcular distâncias e acompanhar a viagem.
 
+O texto digitado em origem/destino é enviado ao Nominatim (busca) e ao
+Photon (sugestões, a partir de 3 letras), junto com o centro aproximado do
+mapa (4 casas decimais) para priorizar lugares da região. Coordenadas
+digitadas são reconhecidas no próprio app, sem rede.
+
 ## Limitações
 
 - Geolocalização exige contexto seguro (localhost ou HTTPS).
-- Overpass/OSRM/Nominatim são serviços públicos e podem falhar ou demorar;
+- Overpass/OSRM/Nominatim/Photon são serviços públicos e podem falhar ou demorar;
   há fallback de endpoints, prazo total de 20 s para postos (8 s por tentativa)
   e cache LRU de postos por 5 min (24 áreas).
 - O plano de paradas é calculado sobre a rota base (origem → destino) e o

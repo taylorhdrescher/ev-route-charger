@@ -103,6 +103,17 @@ export function getCar(prefs) {
   return { ...car };
 }
 
+// Quanto dá para rodar antes de chegar na reserva (carga mínima ao chegar
+// no posto). É esse número que decide onde parar: planejar com o alcance
+// total faria o carro chegar ao posto com 0%.
+export function getPlanningRange(prefs) {
+  const input = prefs && typeof prefs === "object" ? prefs : DEFAULT_PREFS;
+  const car = getCar(input);
+  const battery = clamp(input.battery ?? car.battery, 0, 100);
+  const { arrivePct } = getChargePrefs(input);
+  return Math.round((car.autonomy * Math.max(0, battery - arrivePct)) / 100);
+}
+
 export function getUsefulRange(prefs) {
   const input = prefs && typeof prefs === "object" ? prefs : DEFAULT_PREFS;
   const car = getCar(input);

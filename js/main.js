@@ -1,5 +1,5 @@
 import { initMap, setUserPosition, getUserPosition, getMap, fitBoundsToCoords, renderStations, renderStops, clearStops, renderAlerts, showRangeCircle, clearRangeCircle, showTempPoint, clearTempPoint } from "./map.js";
-import { getCars, getPrefs, savePrefs, sanitizePrefs, getCar, getUsefulRange, getChargePrefs } from "./car.js";
+import { getCars, getPrefs, savePrefs, sanitizePrefs, getCar, getUsefulRange, getPlanningRange, getChargePrefs } from "./car.js";
 import { fetchChargingStations, stationPopupHtml, filterStations, findStationNear, searchStations as searchStationsByText, clearStationsCache, sortStations, stationSummary } from "./stations.js";
 import { formatDistance, formatDuration, formatEta, formatBRL, formatBytes, stopCostBRL, CHARGE, distanceKm, chargingEnergyKwh, chargingMinutes, estimateBatteryPct, energyForDistance, effectiveChargePower, debounce } from "./utils.js";
 import { isTripActive, processPosition, stopTrip, buildRouteIndex, updateRouteIndex, resetDeviation, startTrip, startSimulation, pauseSimulation, resumeSimulation, isSimulationPaused } from "./trip.js";
@@ -22,6 +22,13 @@ import {
   placeStopsWithStations,
 } from "./plan.js";
 import { averageSpeedKmh, activeElapsedSec } from "./tripMath.js";
+import { initUi, reveal, showTab, setSheet, isMobileLayout } from "./ui.js";
+import { batteryProfile } from "./journey.js";
+import { drawBatteryChart } from "./batteryChart.js";
+import { attachAutocomplete } from "./autocomplete.js";
+import { suggestPlaces } from "./geocode.js";
+
+initUi();
 
 initMap("map");
 
@@ -103,6 +110,12 @@ const els = {
   station24h: document.getElementById("station-24h"),
   toggleRange: document.getElementById("toggle-range"),
   routeDest: document.getElementById("route-dest"),
+  routeOrigin: document.getElementById("route-origin"),
+  btnSwap: document.getElementById("btn-swap"),
+  originSuggestions: document.getElementById("origin-suggestions"),
+  destSuggestions: document.getElementById("dest-suggestions"),
+  batteryChart: document.getElementById("battery-chart"),
+  batteryChartNote: document.getElementById("battery-chart-note"),
   btnRoute: document.getElementById("btn-route"),
   btnClearRoute: document.getElementById("btn-clear-route"),
   routeStatus: document.getElementById("route-status"),
@@ -208,6 +221,8 @@ function makeActivatable(el, onActivate) {
 let themePref = "dark";
 let toastTimer = null;
 let pendingDestination = null;
+// Origem escolhida nas sugestões (ou já localizada); vazio = GPS/centro do mapa.
+let pendingOrigin = null;
 
 function showToast(message, type = "info") {
   if (!els.toast) return;
@@ -936,7 +951,7 @@ function updateRouteSummary() {
       : "0 (carga atual)";
 
   const car = getCar(prefs);
-  const usefulRange = getUsefulRange(prefs);
+  const usefulRange = getPlanningRange(prefs);
   const totalKm = currentRoute.totalMeters / 1000;
   const stats = planStats(results, {
     totalKm,
@@ -964,56 +979,177 @@ function updateRouteSummary() {
     kwh: car.kwh,
     autonomy: car.autonomy,
   });
-  els.sumArrival.textContent = `${arrivalPct.toFixed(0)}%`;
+  // Mesmo número da linha do tempo e do gráfico.
+  const profile = currentProfile();
+  els.sumArrival.textContent = `${Math.round(profile ? profile.arrivalPct : arrivalPct)}%`;
   els.sumArrival.classList.toggle("warn", arrivalPct < charge.arrivePct);
 
   els.sumCost.textContent = formatBRL(stats.chargeCost);
   els.sumTotalCost.textContent = formatBRL(stats.totalCost);
   els.sumEta.textContent = formatEta(currentRoute.totalTime + chargeSec);
   els.routeSummary.classList.remove("hidden");
+  renderBatteryChart();
+}
+
+// Perfil da bateria da rota atual (mesma regra do "Chega com").
+function currentProfile() {
+  if (!currentRoute) return null;
+  const car = getCar(prefs);
+  const charge = getChargePrefs(prefs);
+  const results = currentRoute.stopsResults || [];
+  return batteryProfile({
+    totalKm: currentRoute.totalMeters / 1000,
+    startPct: prefs.battery,
+    departPct: charge.departPct,
+    autonomyKm: car.autonomy,
+    stopsKm: results.filter((s) => s.station && s.chargeMin).map((s) => s.atKm),
+  });
+}
+
+// Redesenha o gráfico quando o card muda de largura (girar o celular,
+// redimensionar a janela, painel virar gaveta).
+let chartWidth = 0;
+new ResizeObserver(
+  debounce(() => {
+    const w = els.batteryChart.clientWidth;
+    if (!w || Math.abs(w - chartWidth) < 8 || !currentRoute) return;
+    renderBatteryChart();
+  }, 200)
+).observe(els.batteryChart);
+
+function renderBatteryChart() {
+  chartWidth = els.batteryChart.clientWidth;
+  const profile = currentProfile();
+  if (!profile) return;
+  const charge = getChargePrefs(prefs);
+  // Desenha depois do layout, para o gráfico saber a própria largura.
+  requestAnimationFrame(() => drawBatteryChart(els.batteryChart, profile, { reservePct: charge.arrivePct }));
+  const note = els.batteryChartNote;
+  if (profile.emptyAtKm != null) {
+    note.textContent = `acaba no km ${Math.round(profile.emptyAtKm)}`;
+    note.classList.add("warn");
+  } else {
+    note.textContent = `mínimo ${Math.round(profile.lowestPct)}%`;
+    note.classList.toggle("warn", profile.lowestPct < charge.arrivePct);
+  }
+  els.batteryChart.setAttribute(
+    "aria-label",
+    `Bateria: sai com ${Math.round(prefs.battery)}%, mínimo de ${Math.round(profile.lowestPct)}% e chega com ${Math.round(profile.arrivalPct)}%.`
+  );
+}
+
+// Linha do tempo da viagem: saída, cada parada de recarga e a chegada,
+// com a carga prevista em cada ponto.
+function timelineItem({ kind, node, title, meta, tags = [], side = "", sideNote = "" }) {
+  const li = document.createElement("li");
+  li.className = `tl-item tl-${kind}`;
+
+  const dot = document.createElement("span");
+  dot.className = "tl-node";
+  dot.textContent = node;
+  dot.setAttribute("aria-hidden", "true");
+
+  const body = document.createElement("div");
+  body.className = "tl-body";
+  const name = document.createElement("span");
+  name.className = "tl-title";
+  name.textContent = title;
+  const info = document.createElement("span");
+  info.className = "tl-meta";
+  info.textContent = meta;
+  body.append(name, info);
+
+  if (tags.length) {
+    const wrap = document.createElement("div");
+    wrap.className = "tl-tags";
+    for (const tag of tags) {
+      const t = document.createElement("span");
+      t.className = `tag${tag.tone ? ` tag-${tag.tone}` : ""}`;
+      t.textContent = tag.text;
+      wrap.append(t);
+    }
+    body.append(wrap);
+  }
+
+  const aside = document.createElement("div");
+  aside.className = "tl-side";
+  if (side) {
+    const strong = document.createElement("strong");
+    strong.textContent = side;
+    aside.append(strong);
+  }
+  if (sideNote) {
+    const note = document.createElement("span");
+    note.textContent = sideNote;
+    aside.append(note);
+  }
+
+  li.append(dot, body, aside);
+  return li;
 }
 
 function renderStopsList(results) {
   els.stopCount.textContent = String(results.length);
   els.stopsList.innerHTML = "";
+  if (!currentRoute) return;
+
+  const profile = currentProfile();
+  const charge = getChargePrefs(prefs);
+  const arriveAt = (km) => {
+    const p = profile && profile.points.find((pt) => pt.kind === "arrive" && Math.abs(pt.km - km) < 0.01);
+    return p ? Math.round(p.pct) : null;
+  };
+  const origin = currentRoute.origin || {};
+  const fragment = document.createDocumentFragment();
+
+  fragment.append(
+    timelineItem({
+      kind: "start",
+      node: "●",
+      title: origin.label ? shortLabel(origin.label) : getUserPosition() ? "Sua localização" : "Centro do mapa",
+      meta: "Saída",
+      side: `${Math.round(prefs.battery)}%`,
+      sideNote: "bateria",
+    })
+  );
 
   for (const stop of results) {
     const s = stop.station;
-    const li = document.createElement("li");
-    li.className = "station-item";
-
-    const title = document.createElement("span");
-    title.className = "station-name";
-    title.textContent = `${stop.n}. ${s ? s.name : "Sem posto no raio"} · km ${Math.round(stop.atKm)}`;
-
-    const meta = document.createElement("span");
-    meta.className = "station-meta";
-    const bits = [];
+    const pct = s ? arriveAt(stop.atKm) : null;
+    const tags = [];
     if (s) {
-      if (s.power) bits.push(`${s.power} kW`);
-      if (Array.isArray(s.connectors) && s.connectors.length) bits.push(s.connectors.join(" · "));
-      bits.push(
-        stop.onRoute
-          ? "na rota"
-          : `desvio ~${Math.max(0, Number(stop.detourKm) || 0).toFixed(1)} km`
-      );
-      bits.push(`recarga ~${stop.chargeMin} min`);
-      if (stop.movedBackKm > 0) bits.push(`antecipada ${Math.round(stop.movedBackKm)} km (sem posto mais à frente)`);
+      if (s.power) tags.push({ text: `${s.power} kW`, tone: s.power >= 50 ? "accent" : "" });
+      if (Array.isArray(s.connectors) && s.connectors.length) tags.push({ text: s.connectors.join(" · ") });
+      tags.push({
+        text: stop.onRoute ? "na rota" : `desvio ~${Math.max(0, Number(stop.detourKm) || 0).toFixed(1)} km`,
+      });
       if (stop.energyKwh != null) {
-        bits.push(stop.free ? "grátis" : `~${formatBRL(stopCostBRL(stop, prefs.pricePerKwh))}`);
+        tags.push({ text: stop.free ? "grátis" : `~${formatBRL(stopCostBRL(stop, prefs.pricePerKwh))}`, tone: stop.free ? "accent" : "" });
+      }
+      if (stop.movedBackKm > 0) {
+        tags.push({ text: `antecipada ${Math.round(stop.movedBackKm)} km (sem posto mais à frente)`, tone: "warn" });
       }
     } else {
-      bits.push(
-        stop.filtersActive
+      tags.push({
+        text: stop.filtersActive
           ? `nenhum posto compatível em ${stop.radiusKm || 20} km`
-          : `nenhum posto em ${stop.radiusKm || 20} km`
-      );
+          : `nenhum posto em ${stop.radiusKm || 20} km`,
+        tone: "warn",
+      });
     }
-    meta.textContent = bits.join(" | ");
 
-    li.append(title, meta);
+    const li = timelineItem({
+      kind: s ? "stop" : "missing",
+      node: String(stop.n),
+      title: s ? s.name : "Sem posto no raio",
+      meta: `km ${Math.round(stop.atKm)}${pct != null ? ` · chega com ${pct}%` : ""}`,
+      tags,
+      side: s && stop.chargeMin ? `+${stop.chargeMin} min` : "",
+      sideNote: s ? `até ${charge.departPct}%` : "",
+    });
 
     if (s) {
+      li.setAttribute("aria-label", `Parada ${stop.n}: ${s.name}, km ${Math.round(stop.atKm)}. Mostrar no mapa.`);
       makeActivatable(li, () => {
         const map = getMap();
         map.setView([s.lat, s.lon], Math.max(map.getZoom(), 16));
@@ -1022,11 +1158,27 @@ function renderStopsList(results) {
             layer.openPopup();
           }
         });
+        if (isMobileLayout()) setSheet("peek");
       });
     }
-
-    els.stopsList.appendChild(li);
+    fragment.append(li);
   }
+
+  const destination = currentRoute.destination || {};
+  const arrival = profile ? Math.round(profile.arrivalPct) : null;
+  const chargeSec = Math.max(0, Number(currentRoute.chargeMin) || 0) * 60;
+  fragment.append(
+    timelineItem({
+      kind: "end",
+      node: "★",
+      title: shortLabel(destination.label),
+      meta: `Chegada · ${formatEta(currentRoute.totalTime + chargeSec)}`,
+      side: arrival != null ? `${arrival}%` : "",
+      sideNote: "bateria",
+    })
+  );
+
+  els.stopsList.append(fragment);
 }
 
 function resetStopsPanel(message) {
@@ -1205,7 +1357,7 @@ async function buildChargingPlan() {
   if (token !== planToken) return;
   const car = getCar(prefs);
   const charge = getChargePrefs(prefs);
-  const usefulRange = getUsefulRange(prefs);
+  const usefulRange = getPlanningRange(prefs);
 
   const baseCoords = currentRoute.baseCoords || currentRoute.coords;
   const baseMeters = currentRoute.baseMeters ?? currentRoute.totalMeters;
@@ -1214,7 +1366,8 @@ async function buildChargingPlan() {
     coords: baseCoords,
     totalKm: baseMeters / 1000,
     autonomyKm: car.autonomy,
-    usefulRangeKm: usefulRange,
+    // Já abaixo da reserva: a primeira parada fica logo no início.
+    usefulRangeKm: Math.max(1, usefulRange),
     arrivePct: charge.arrivePct,
     departPct: charge.departPct,
   });
@@ -1222,12 +1375,13 @@ async function buildChargingPlan() {
   if (!stops.length) {
     const hadVia = applyBaseRoute();
     resetStopsPanel(
-      `Sem paradas: ${usefulRange} km de alcance cobrem os ${formatDistance(baseMeters)} da rota.`
+      `Sem paradas: ${usefulRange} km de alcance (guardando a reserva) cobrem os ${formatDistance(baseMeters)} da rota.`
     );
     currentRoute.stopsCount = 0;
     currentRoute.chargeMin = 0;
     currentRoute.stopsResults = [];
     updateRouteSummary();
+    renderStopsList([]);
     if (hadVia) void showBaseRoute();
     return;
   }
@@ -1238,6 +1392,8 @@ async function buildChargingPlan() {
     stationFilters.freeOnly ||
     stationFilters.open24h;
   const filterNote = filtersActive ? " com os filtros ativos" : "";
+  els.batteryChartNote.textContent = "calculando paradas…";
+  els.batteryChartNote.classList.remove("warn");
   els.stopsStatus.textContent = `Procurando postos${filterNote} próximos de cada parada (${CHARGE.searchRadiusKm} km, estendendo para 20 km se vazio)...`;
 
   const stepKm =
@@ -1674,19 +1830,40 @@ async function traceToDestination(destination) {
   setBusy(els.btnRoute, true);
 
   try {
+    const routeM = await getRouteMod();
+    if (token !== routeToken) return;
+
+    // Origem digitada tem prioridade; sem ela, sai do GPS ou do centro do mapa.
+    let typedOrigin = null;
+    try {
+      typedOrigin = await resolveOrigin(routeM);
+    } catch (err) {
+      if (token !== routeToken) return;
+      setBusy(els.btnRoute, false);
+      els.routeStatus.textContent =
+        err && err.code === "ORIGIN_NOT_FOUND"
+          ? "Origem não encontrada. Tente outro termo ou deixe vazio para sair de onde você está."
+          : "Falha ao localizar a origem (rede).";
+      focusStatus(els.routeStatus);
+      return;
+    }
+    if (token !== routeToken) return;
+
     const userPos = getUserPosition();
     const map = getMap();
     const center = map.getCenter();
-    const origin = userPos
-      ? { lat: userPos.lat, lng: userPos.lng }
-      : { lat: center.lat, lng: center.lng };
+    const origin = typedOrigin
+      ? { lat: typedOrigin.lat, lng: typedOrigin.lng, label: typedOrigin.label }
+      : userPos
+        ? { lat: userPos.lat, lng: userPos.lng }
+        : { lat: center.lat, lng: center.lng };
 
-    els.routeStatus.textContent = userPos
-      ? `Traçando rota até ${destination.label}...`
-      : `Usando o centro do mapa como origem. Rota até ${destination.label}...`;
+    els.routeStatus.textContent = typedOrigin
+      ? `Traçando rota de ${shortLabel(typedOrigin.label)} até ${destination.label}...`
+      : userPos
+        ? `Traçando rota até ${destination.label}...`
+        : `Usando o centro do mapa como origem. Rota até ${destination.label}...`;
 
-    const routeM = await getRouteMod();
-    if (token !== routeToken) return;
     routeM.traceRoute(origin, destination, {
       onFound: async (route) => {
         if (token !== routeToken) return;
@@ -1705,10 +1882,15 @@ async function traceToDestination(destination) {
           chargeMin: 0,
           stopsResults: [],
         };
-        els.routeStatus.textContent = userPos
-          ? `Rota até ${destination.label}`
-          : `Rota até ${destination.label}, saindo do centro do mapa. Toque em "Minha localização" para sair de onde você está.`;
+        els.routeStatus.textContent = typedOrigin
+          ? `Rota de ${shortLabel(typedOrigin.label)} até ${destination.label}`
+          : userPos
+            ? `Rota até ${destination.label}`
+            : `Rota até ${destination.label}, saindo do centro do mapa. Toque em "Minha localização" para sair de onde você está.`;
         focusStatus(els.routeStatus);
+        fitBoundsToCoords(route.coordinates);
+        showTab("tab-viagem");
+        if (isMobileLayout()) setSheet("half");
         tripLogged = false;
         lowBatteryWarned = false;
         els.btnTrip.disabled = false;
@@ -1758,6 +1940,21 @@ async function traceToDestination(destination) {
   }
 }
 
+// Converte o texto do campo Origem em coordenadas (null = sem origem digitada).
+async function resolveOrigin(routeM) {
+  const text = els.routeOrigin.value.trim();
+  if (!text) return null;
+  if (pendingOrigin && pendingOrigin.label === text) return pendingOrigin;
+  const found = await routeM.geocode(text);
+  if (!found) {
+    const err = new Error("Origem não encontrada.");
+    err.code = "ORIGIN_NOT_FOUND";
+    throw err;
+  }
+  pendingOrigin = { lat: found.lat, lng: found.lng, label: text };
+  return pendingOrigin;
+}
+
 async function traceTo(query) {
   pendingDestination = null;
   const token = ++routeToken;
@@ -1787,6 +1984,85 @@ async function traceTo(query) {
     if (token === routeToken && !routed) setBusy(els.btnRoute, false);
   }
 }
+
+// Sugestões enquanto digita. Ficam antes do "Enter traça a rota" para que
+// Enter numa sugestão destacada escolha a sugestão.
+function mapCenter() {
+  const c = getMap().getCenter();
+  return { lat: c.lat, lng: c.lng };
+}
+
+function fetchPlaceSuggestions(query, signal) {
+  return suggestPlaces(query, { near: getUserPosition() || mapCenter(), signal });
+}
+
+function recentSuggestions(query) {
+  if (query) return [];
+  return getRecentDestinations()
+    .slice(0, 4)
+    .map((d) => ({ lat: d.lat, lng: d.lng, label: d.label, title: shortLabel(d.label), subtitle: "Recente", recent: true }));
+}
+
+attachAutocomplete(els.routeDest, els.destSuggestions, {
+  fetchSuggestions: fetchPlaceSuggestions,
+  extraOptions: recentSuggestions,
+  onPick: (place) => {
+    els.routeDest.value = place.label;
+    traceToDestination({ lat: place.lat, lng: place.lng, label: place.label });
+  },
+});
+
+attachAutocomplete(els.routeOrigin, els.originSuggestions, {
+  fetchSuggestions: fetchPlaceSuggestions,
+  extraOptions: (query) => [
+    { here: true, title: "Minha localização", subtitle: getUserPosition() ? "GPS ativo" : "Usa o GPS do aparelho" },
+    ...recentSuggestions(query),
+  ],
+  onPick: (place) => {
+    if (place.here) {
+      els.routeOrigin.value = "";
+      pendingOrigin = null;
+      if (!getUserPosition()) els.btnLocate.click();
+    } else {
+      els.routeOrigin.value = place.label;
+      pendingOrigin = { lat: place.lat, lng: place.lng, label: place.label };
+    }
+    if (els.routeDest.value.trim()) els.btnRoute.click();
+    else els.routeDest.focus();
+  },
+});
+
+els.routeOrigin.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  if (els.routeDest.value.trim()) els.btnRoute.click();
+  else els.routeDest.focus();
+});
+
+// Inverte origem e destino (a volta da viagem).
+els.btnSwap.addEventListener("click", () => {
+  const originText = els.routeOrigin.value.trim();
+  const destText = els.routeDest.value.trim();
+  const routeDest = currentRoute ? currentRoute.destination : null;
+  const knownDest = pendingDestination || (routeDest && routeDest.label === destText ? routeDest : null);
+  const knownOrigin = pendingOrigin && pendingOrigin.label === originText ? pendingOrigin : null;
+
+  // Origem vazia (GPS ou centro do mapa) vira um destino com coordenadas.
+  let newDest = knownOrigin;
+  let newDestText = originText;
+  if (!originText && currentRoute && currentRoute.origin) {
+    newDestText = getUserPosition() ? "Minha localização" : "Ponto de partida";
+    newDest = { lat: currentRoute.origin.lat, lng: currentRoute.origin.lng, label: newDestText };
+  }
+
+  els.routeOrigin.value = destText;
+  pendingOrigin = knownDest && destText ? { lat: knownDest.lat, lng: knownDest.lng, label: destText } : null;
+  els.routeDest.value = newDestText;
+  pendingDestination = newDest;
+
+  if (newDestText) els.btnRoute.click();
+  else els.routeDest.focus();
+});
 
 els.btnRoute.addEventListener("click", () => {
   const query = els.routeDest.value.trim();
@@ -2033,7 +2309,9 @@ els.btnClearRoute.addEventListener("click", async () => {
   } else if (!clearedLast) {
     els.routeStatus.textContent = "Rota limpa, mas não foi possível apagar a última rota salva.";
   } else {
-    els.routeStatus.textContent = "Rota limpa. Origem: sua localização (ou centro do mapa).";
+    els.routeStatus.textContent = els.routeOrigin.value.trim()
+      ? "Rota limpa."
+      : "Rota limpa. Origem: sua localização (ou centro do mapa).";
   }
   els.btnTrip.disabled = true;
   els.btnSaveRoute.disabled = true;
@@ -2075,10 +2353,13 @@ const scrollMode =
 if (action === "route") {
   els.routeDest.focus();
 } else if (action === "favorites") {
+  reveal(els.favList);
   els.favList.scrollIntoView({ behavior: scrollMode, block: "start" });
 } else if (action === "alerts") {
+  reveal(els.alertsList);
   els.alertsList.scrollIntoView({ behavior: scrollMode, block: "start" });
 } else if (action === "history") {
+  reveal(els.tripHistory);
   els.tripHistory.scrollIntoView({ behavior: scrollMode, block: "start" });
 }
 
@@ -2356,6 +2637,7 @@ document.addEventListener("keydown", (e) => {
 
   if (e.key === "/") {
     e.preventDefault();
+    reveal(els.stationSearch);
     els.stationSearch.focus();
   } else if (e.key === "d" || e.key === "D") {
     e.preventDefault();
@@ -2363,6 +2645,7 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === "?") {
     e.preventDefault();
     if (els.shortcutsHelp) {
+      reveal(els.shortcutsHelp);
       els.shortcutsHelp.open = true;
       els.shortcutsHelp.scrollIntoView({ behavior: scrollMode, block: "start" });
     }

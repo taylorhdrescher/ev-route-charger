@@ -11,7 +11,7 @@ globalThis.localStorage = (() => {
   };
 })();
 
-import { getChargePrefs, getPrefs, savePrefs, getCar, getUsefulRange, getCars, sanitizePrefs, DEFAULT_PREFS } from "../js/car.js";
+import { getChargePrefs, getPrefs, savePrefs, getCar, getUsefulRange, getPlanningRange, getCars, sanitizePrefs, DEFAULT_PREFS } from "../js/car.js";
 
 beforeEach(() => {
   globalThis.localStorage.clear();
@@ -162,4 +162,11 @@ test("sanitizePrefs descarta chaves desconhecidas e nao vaza o objeto interno", 
 test("getCar e getUsefulRange usam padroes sem prefs", () => {
   assert.equal(getCar().id, DEFAULT_PREFS.carId);
   assert.equal(getUsefulRange(), Math.round(getCar().autonomy * (DEFAULT_PREFS.battery / 100)));
+});
+
+test("getPlanningRange guarda a reserva de chegada", () => {
+  const prefs = { carId: "custom", customAutonomy: 300, customKwh: 60, battery: 80, arrivePct: 10, departPct: 80 };
+  assert.equal(getUsefulRange(prefs), 240);
+  assert.equal(getPlanningRange(prefs), 210);
+  assert.equal(getPlanningRange({ ...prefs, battery: 5 }), 0, "abaixo da reserva não sobra alcance");
 });

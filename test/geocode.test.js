@@ -90,3 +90,51 @@ test("geocode aborta por timeout e limpa o timer", async () => {
 
   await assert.rejects(geocode("x", { fetchImpl, timeoutMs: 10 }), /aborted/);
 });
+
+import { suggestPlaces, parseSuggestions, placeLabel } from "../js/geocode.js";
+
+const photon = {
+  features: [
+    { geometry: { coordinates: [-46.6566, -23.5614] }, properties: { name: "Avenida Paulista", city: "São Paulo", state: "São Paulo", country: "Brasil" } },
+    { geometry: { coordinates: [-46.6566, -23.5614] }, properties: { name: "Avenida Paulista", city: "São Paulo", state: "São Paulo", country: "Brasil" } },
+    { geometry: { coordinates: [200, 10] }, properties: { name: "Inválido" } },
+    { geometry: { coordinates: [-47.8, -21.1] }, properties: { name: "Córrego", osm_key: "waterway" } },
+    { geometry: { coordinates: [-47.8, -21.17] }, properties: { city: "Ribeirão Preto", state: "São Paulo", country: "Brasil" } },
+  ],
+};
+
+test("placeLabel separa título e detalhes sem repetir", () => {
+  assert.deepEqual(placeLabel({ city: "Campinas", state: "São Paulo", country: "Brasil" }), {
+    title: "Campinas",
+    subtitle: "São Paulo · Brasil",
+  });
+  assert.equal(placeLabel({ street: "Rua A", housenumber: "10" }).title, "Rua A, 10");
+});
+
+test("parseSuggestions remove duplicados e coordenadas inválidas", () => {
+  const list = parseSuggestions(photon);
+  assert.deepEqual(list.map((s) => s.title), ["Avenida Paulista", "Ribeirão Preto"]);
+  assert.equal(list[0].lat, -23.5614);
+  assert.equal(list[0].label, "Avenida Paulista, São Paulo, Brasil");
+  assert.deepEqual(parseSuggestions(null), []);
+});
+
+test("suggestPlaces só busca com 3+ letras e usa o centro do mapa", async () => {
+  let url = "";
+  const fetchImpl = async (u) => {
+    url = u;
+    return { ok: true, status: 200, json: async () => photon };
+  };
+  assert.deepEqual(await suggestPlaces("Av", { fetchImpl }), []);
+  assert.equal(url, "");
+  const list = await suggestPlaces("Paulista", { fetchImpl, near: { lat: -23.5, lng: -46.6 } });
+  assert.equal(list.length, 2);
+  assert.ok(url.startsWith("https://photon.komoot.io/api/?"));
+  assert.ok(url.includes("q=Paulista") && url.includes("lat=-23.5000") && url.includes("lon=-46.6000") && url.includes("zoom=8"));
+});
+
+test("suggestPlaces aceita coordenadas sem rede e falha com HTTP de erro", async () => {
+  const coords = await suggestPlaces("-23.5, -46.6", { fetchImpl: () => assert.fail("sem rede") });
+  assert.equal(coords[0].subtitle, "Coordenadas");
+  await assert.rejects(suggestPlaces("Santos", { fetchImpl: async () => ({ ok: false, status: 429 }) }), /429/);
+});
